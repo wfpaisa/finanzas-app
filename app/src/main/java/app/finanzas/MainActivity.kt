@@ -23,6 +23,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.*
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewFeature
 import app.finanzas.bridge.Bridge
@@ -45,6 +46,8 @@ class MainActivity : FragmentActivity() {
     private var failed = false
     private var active = false
     private var prompting = false
+    // Evita pedir la autenticación una y otra vez si la persona la cancela.
+    private var asked = false
     private val locked get() = bridge.enabled && app.lock.isLocked
     private val credential = registerForActivityResult(StartActivityForResult()) {
         prompting = false
@@ -173,6 +176,9 @@ class MainActivity : FragmentActivity() {
             bridge.notifyState()
         }
         bridge.checkUpdates()
+        root.post {
+            if (locked && !asked && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) authenticate()
+        }
     }
 
     override fun onPause() {
@@ -182,6 +188,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         active = false
+        // Al salir y volver se pide de nuevo. La pantalla del PIN también detiene la actividad, pero no cuenta como salir.
+        if (!prompting) asked = false
         app.lock.onBackground()
         web?.isVisible = false
         super.onStop()
@@ -193,6 +201,7 @@ class MainActivity : FragmentActivity() {
 
     private fun unlock() {
         app.lock.onUnlocked()
+        asked = false
         if (active) window.clearFlags(FLAG_SECURE)
         render()
     }
@@ -207,6 +216,7 @@ class MainActivity : FragmentActivity() {
     private fun authenticate() {
         if (prompting) return
         prompting = true
+        asked = true
         val legacy = Build.VERSION.SDK_INT == 29
         if (legacy && BiometricManager.from(this).canAuthenticate(BIOMETRIC_STRONG) != BiometricManager.BIOMETRIC_SUCCESS) {
             useCredential()
@@ -220,7 +230,11 @@ class MainActivity : FragmentActivity() {
             override fun onAuthenticationError(code: Int, message: CharSequence) {
                 if (legacy && code in listOf(BiometricPrompt.ERROR_NEGATIVE_BUTTON,
                         BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT)) useCredential()
-                else prompting = false
+                else {
+                    prompting = false
+                    // Android cierra el aviso si la persona sale de la aplicación.
+                    if (code == BiometricPrompt.ERROR_CANCELED && !active) asked = false
+                }
             }
         })
         val info = BiometricPrompt.PromptInfo.Builder().setTitle(getString(R.string.unlock_title))
