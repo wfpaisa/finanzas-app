@@ -3,8 +3,12 @@ package app.finanzas
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.*
 import android.view.*
@@ -16,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts.StartActivityFo
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.*
 import androidx.biometric.BiometricPrompt
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.*
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
@@ -77,6 +82,13 @@ class MainActivity : FragmentActivity() {
         }
         button = Button(this).apply {
             isAllCaps = false
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            stateListAnimator = null
+            minHeight = (52 * dp).toInt()
+            compoundDrawablePadding = (10 * dp).toInt()
+            val side = (28 * dp).toInt()
+            setPadding(side, 0, side, 0)
             setOnClickListener {
                 if (locked) authenticate() else {
                     failed = false
@@ -87,7 +99,7 @@ class MainActivity : FragmentActivity() {
             }
         }
         panel.addView(label)
-        panel.addView(button)
+        panel.addView(button, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         root.addView(panel)
         setContentView(root)
         val prefs = getSharedPreferences("finanzas", 0)
@@ -128,6 +140,17 @@ class MainActivity : FragmentActivity() {
         web?.setBackgroundColor(background)
         window.isStatusBarContrastEnforced = false
         label.setTextColor(if (dark) Color.WHITE else Color.BLACK)
+        // El botón toma el tono del fondo que la persona eligió en Apariencia.
+        val fill = if (dark) ColorUtils.blendARGB(background, Color.WHITE, 0.92f)
+            else ColorUtils.blendARGB(background, Color.BLACK, 0.82f)
+        val content = if (dark) ColorUtils.blendARGB(background, Color.BLACK, 0.6f) else Color.WHITE
+        val shape = GradientDrawable().apply {
+            cornerRadius = 100 * resources.displayMetrics.density
+            setColor(fill)
+        }
+        button.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(content, 60)), shape, null)
+        button.setTextColor(content)
+        button.compoundDrawableTintList = ColorStateList.valueOf(content)
         WindowCompat.getInsetsController(window, root).apply {
             isAppearanceLightStatusBars = !dark
             isAppearanceLightNavigationBars = !dark
@@ -220,6 +243,7 @@ class MainActivity : FragmentActivity() {
         panel.isVisible = !visible
         button.isVisible = locked || failed || state is PocketBaseServer.Failed
         button.setText(if (locked) R.string.unlock else R.string.retry)
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(if (locked) R.drawable.ic_lock else 0, 0, 0, 0)
         label.text = when {
             locked -> getString(R.string.locked)
             state is PocketBaseServer.Failed -> state.motivo

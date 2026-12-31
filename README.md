@@ -32,7 +32,7 @@ Vista de escritorio desde otro equipo, con el modo servidor activo:
 Requiere Android 10 o posterior y un procesador ARM de 64 bits. Descarga el APK desde [Releases](https://github.com/wfpaisa/finanzas-app/releases/latest) y ábrelo en el celular, o instálalo por USB:
 
 ```sh
-adb install -r Finanzas-1.1.0.apk
+adb install -r Finanzas-1.1.1.apk
 ```
 
 Android limita los permisos de notificaciones y SMS en las aplicaciones instaladas fuera de Play Store. Si aparece «Configuración restringida», abre la información de Finanzas en los ajustes de Android, toca el menú de tres puntos y elige **Permitir ajustes restringidos**.
