@@ -13,8 +13,8 @@ android {
         applicationId = "app.finanzas"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.1.3"
     }
     // La llave de firma vive fuera del repositorio, en keystore.properties (ignorado por git).
     val signing = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
