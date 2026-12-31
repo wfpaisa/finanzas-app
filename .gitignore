@@ -1,0 +1,50 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+.android-user/
+build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Android Studio
+.idea/
+*.iml
+.navigation/
+
+# Configuración y secretos locales
+local.properties
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+!.env.example
+
+# Datos reales: capturas, exportaciones y avisos guardados
+privado/
+capturas-reales/
+*.export.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Validación local aislada
+.gradle-user/
+.build-home/
+.verification/
+
+# Web y servidor generados
+node_modules/
+web/pocketbase/pocketbase
+web/pocketbase/pb_data/
+web/pocketbase/pb_public/
+app/src/*/jniLibs/
+app/src/main/assets/servidor/

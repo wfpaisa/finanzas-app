@@ -1,0 +1,12 @@
+<resources>
+    <string name="registered">Movimientos registrados</string>
+    <string name="review">Avisos por revisar</string>
+    <string name="confirm_notice">Confirma los datos del aviso para registrar el movimiento.</string>
+    <string name="processing">Revisando los avisos del banco</string>
+    <string name="changed">Cambiaron los orígenes de los avisos</string>
+    <string name="check_origins">Revisa los cambios que solicitaste por MCP.</string>
+    <string name="reconnect">Vuelve a conectar Google Drive</string>
+    <string name="connect_again">Abre Respaldos para renovar el permiso y guardar tus copias.</string>
+    <string name="server_running">Modo servidor encendido</string>
+    <string name="off">Apagar</string>
+</resources>

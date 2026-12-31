@@ -1,0 +1,299 @@
+[
+  {
+    "nombre": "Compra con tarjeta",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $50.000 en Tienda Demo con tarjeta *1234",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Transferencia enviada",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Enviaste COP 25.300 a Ana Perez",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Transferencia recibida",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Principal: Recibiste $300.000 de Ana Perez",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Pago de tarjeta de crédito",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Pagaste $120.000 a tu tarjeta de crédito *1234",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Compra en dólares",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste 10USD en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Monto solo en el título",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "Enviaste $25.300,00",
+    "texto": "Le enviaste a ANA***** PER**** en su cuenta de Banco Demo.",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato $90,500.00",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $90,500.00 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato $300,000",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $300,000 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato $1000000",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $1000000 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato $ 1000000",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $ 1000000 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato $72.310,25",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $72.310,25 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato $7,45",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $7,45 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato $640.500",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste $640.500 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato 10USD",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste 10USD en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Formato COP 50.000",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Compraste COP 50.000 en Tienda Demo",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "Publicidad fuerte con monto",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Tienes $5.000.000 disponibles. Aplican condiciones",
+    "esperado": "ADVERTISING"
+  },
+  {
+    "nombre": "Publicidad con enlace",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Oferta de $50.000 en tienda.com",
+    "esperado": "HAS_LINK"
+  },
+  {
+    "nombre": "Código de verificación",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Tu clave dinámica es 482913",
+    "esperado": "VERIFICATION_CODE"
+  },
+  {
+    "nombre": "SMS de número normal",
+    "fuente": "sms",
+    "remitente": "3001234567",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Recibiste $50.000",
+    "esperado": "SENDER_NOT_ALLOWED"
+  },
+  {
+    "nombre": "App no permitida",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.tiendademo.app",
+    "titulo": "",
+    "texto": "Compraste $50.000",
+    "esperado": "APP_NOT_ALLOWED"
+  },
+  {
+    "nombre": "SMS sin prefijo",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Compraste $50.000",
+    "esperado": "PREFIX_NOT_ALLOWED"
+  },
+  {
+    "nombre": "SMS con prefijo en minúsculas",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "   banco demo: Compraste $50.000",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "SMS con tildes en prefijo",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Bánco Démo: Compraste $50.000",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "RCS desde app de SMS",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.google.android.apps.messaging",
+    "titulo": "Conversación Demo",
+    "texto": "Banco Demo: Recibiste $50.000",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "RCS no usa título de conversación como prefijo",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.google.android.apps.messaging",
+    "titulo": "Banco Demo:",
+    "texto": "Recibiste $50.000",
+    "esperado": "PREFIX_NOT_ALLOWED"
+  },
+  {
+    "nombre": "RCS de número normal",
+    "fuente": "app",
+    "remitente": "3001234567",
+    "paquete": "com.google.android.apps.messaging",
+    "titulo": "",
+    "texto": "Banco Demo: Recibiste $50.000",
+    "esperado": "SENDER_NOT_ALLOWED"
+  },
+  {
+    "nombre": "Sin monto SMS",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Consulta tu movimiento",
+    "esperado": "NO_AMOUNT"
+  },
+  {
+    "nombre": "Sin monto app",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Consulta tu movimiento",
+    "esperado": "NO_AMOUNT"
+  },
+  {
+    "nombre": "App con enlace y monto",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Compraste $50.000. Detalles en banco.co/abc",
+    "esperado": "ACCEPTED"
+  },
+  {
+    "nombre": "App con código y monto",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Código 482913 para compra de $50.000",
+    "esperado": "VERIFICATION_CODE"
+  },
+  {
+    "nombre": "App con publicidad fuerte",
+    "fuente": "app",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Crédito pre-aprobado por $50.000",
+    "esperado": "ADVERTISING"
+  },
+  {
+    "nombre": "Código antes de enlace",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Código 482913 https://banco.co",
+    "esperado": "VERIFICATION_CODE"
+  },
+  {
+    "nombre": "Enlace antes de publicidad fuerte",
+    "fuente": "sms",
+    "remitente": "85432",
+    "paquete": "com.bancodemo.app",
+    "titulo": "",
+    "texto": "Banco Demo: Tienes $50.000 disponibles en banco.co",
+    "esperado": "HAS_LINK"
+  }
+]

@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Finanzas</string>
+    <string name="capture_title">Lectura de avisos del banco</string>
+    <string name="exploration_title">Modo exploración</string>
+    <string name="exploration_notification_title">Modo exploración activo</string>
+    <string name="exploration_notification_text">Finanzas guarda las notificaciones en este celular hasta el %1$s.</string>
+    <string name="alert_channel">Avisos de bancos sin permitir</string>
+    <string name="alert_notification_title">Llegó un posible aviso del banco</string>
+    <string name="alert_notification_text">Finanzas no reconoce el remitente. Revisa el aviso en Descartados.</string>
+    <string name="opening">Abriendo tus finanzas</string>
+    <string name="locked">Finanzas está bloqueada</string>
+    <string name="unlock">Desbloquear</string>
+    <string name="unlock_title">Desbloquear Finanzas</string>
+    <string name="retry">Reintentar</string>
+    <string name="busy">Otra aplicación usa el puerto 3434. Ciérrala y vuelve a intentarlo.</string>
+    <string name="failed">Finanzas no pudo iniciar el servidor en este celular. Vuelve a intentarlo.</string>
+    <string name="untrusted">Finanzas no pudo verificar el servidor local. Cierra las demás aplicaciones y vuelve a intentarlo.</string>
+    <string name="web_error">Finanzas no pudo abrir la página. Actualiza Android System WebView y vuelve a intentarlo.</string>
+    <string name="action_error">Finanzas no pudo completar la solicitud. Vuelve a intentarlo.</string>
+    <string name="file_error">No se pudo abrir el archivo. Comprueba que tengas una aplicación compatible.</string>
+    <string name="export_error">No se guardó el archivo. Elige una carpeta con espacio disponible y vuelve a intentarlo.</string>
+    <string name="choose">Elegir un archivo</string>
+    <string name="credential">Usar el bloqueo del celular</string>
+</resources>
