@@ -17,6 +17,12 @@ class BackupTest {
         BackupCrypto.decrypt(bytes.inputStream(), it, key)
     }.toByteArray()
 
+    @Test fun recognizesWebExport() {
+        assertTrue(BackupArchive.isExport(archive("finanzas.json")))
+        assertTrue(BackupArchive.isExport(tmp.newFile().apply { writeText("{}") }))
+        assertFalse(BackupArchive.isExport(archive("data.db")))
+        assertFalse(BackupArchive.isExport(tmp.newFile().apply { writeBytes(encrypted()) }))
+    }
     @Test fun roundTrip() = assertArrayEquals(data, decrypt(encrypted()))
     @Test fun wrongPassword() { assertThrows(Exception::class.java) { decrypt(encrypted(), "otra") } }
     @Test fun truncated() {

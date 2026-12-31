@@ -31,6 +31,9 @@
     padding: var(--sp-16);
     gap: var(--sp-8);
   }
+  & .card-head {
+    padding-inline: var(--sp-16);
+  }
   & .field-control {
     width: 100%;
     min-width: 0;

@@ -10,6 +10,7 @@ const empty = mode === "vacio" || mode === "inicio";
 const state: Estado = {
   version: "demo",
   bloqueo: { activo: false, disponible: mode !== "sin-bloqueo" },
+  actualizacion: { actual: "1.1.0", automatica: true, revisada: empty ? 0 : Date.now(), disponible: null },
   servidor: { activo: false, mcp: false, direcciones: [] },
   respaldo: { conectado: !empty, activo: false, soloWifi: true, protegido: false, ultimo: empty ? 0 : Date.now() },
   avisos: {
@@ -23,6 +24,12 @@ const state: Estado = {
     falloEn: 0,
   },
 };
+const release = {
+  version: "1.2.0",
+  notas: "- Busca movimientos por etiqueta.\n- Corrige el orden de los programados.",
+  tamano: 40000000,
+};
+if (mode === "actualizacion") state.actualizacion.disponible = release;
 const apps = [...BANCOS.slice(0, 2), { nombre: "Banco Demo", paquete: "app.demo" }];
 const sample = { description: "Tienda Demo", amount: 45000, type: "expense" };
 const notice = (id: number): Notice => ({
@@ -106,6 +113,24 @@ export function receive(text: string, send: (message: unknown) => void) {
     case "permiso.pedir":
       state.avisos[permissions[p.cual as keyof typeof permissions]] = true;
       break;
+    case "actualizacion.buscar":
+      state.actualizacion.revisada = Date.now();
+      state.actualizacion.disponible = mode === "vacio" ? null : release;
+      send({ event: "estado", data: state });
+      return reply(state.actualizacion);
+    case "actualizacion.automatica":
+      state.actualizacion.automatica = p.activo;
+      break;
+    case "actualizacion.instalar": {
+      let step = 0;
+      const timer = setInterval(() => {
+        send({ event: "actualizacion", data: { recibido: (++step * release.tamano) / 10, total: release.tamano } });
+        if (step < 10) return;
+        clearInterval(timer);
+        reply();
+      }, 200);
+      return;
+    }
     case "servidor.estado":
       return reply(state.servidor);
     case "servidor.cambiar":

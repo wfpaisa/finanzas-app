@@ -23,6 +23,7 @@ import app.finanzas.notices.*
 import app.finanzas.server.ServerMode
 import app.finanzas.backup.Backups
 import app.finanzas.data.RuleType
+import app.finanzas.updates.Updates
 import kotlinx.coroutines.flow.first
 import app.finanzas.capture.NoticeListenerService
 import app.finanzas.server.PocketBaseServer
@@ -37,6 +38,7 @@ import org.json.JSONObject
 class Bridge(private val activity: FragmentActivity, private val theme: (Int, Boolean) -> Unit) {
     private val app = activity.application as FinanzasApp
     private val backups = Backups(app, activity)
+    private val updates = Updates(app, activity, ::event)
     private val prefs = activity.getSharedPreferences("finanzas", 0)
     private val available get() = activity.getSystemService(KeyguardManager::class.java).isDeviceSecure
     val enabled get() = available && prefs.getBoolean("lock", true)
@@ -58,6 +60,9 @@ class Bridge(private val activity: FragmentActivity, private val theme: (Int, Bo
         for (name in listOf("estado","conectar","desconectar","configurar","ahora","listar",
                 "restaurar","guardarArchivo","restaurarArchivo"))
             register("respaldo.$name") { backups.run(name, it) }
+        register("actualizacion.buscar") { updates.check(); notifyState(); updates.state() }
+        register("actualizacion.instalar") { updates.install(); true }
+        register("actualizacion.automatica") { updates.configure(it.getBoolean("activo")); notifyState(); true }
         register("servidor.estado") { ServerMode.state(app) }
         register("servidor.cambiar") { ServerMode.change(app, it.getBoolean("activo")) }
         register("servidor.mcp") { ServerMode.mcp(app, it.getBoolean("activo")) }
@@ -172,11 +177,16 @@ class Bridge(private val activity: FragmentActivity, private val theme: (Int, Bo
             .put("falloEn", activity.getSharedPreferences("capture_status", 0).getLong("writeFailedAt", 0))
         JSONObject().put("version", BuildConfig.VERSION_NAME).put("avisos", notices)
             .put("respaldo", backups.state()).put("servidor", ServerMode.state(app))
+            .put("actualizacion", updates.state())
             .put("bloqueo", JSONObject().put("activo", enabled).put("disponible", available))
     }
 
     fun notifyState() {
         if (proxy != null) activity.lifecycleScope.launch { runCatching { event("estado", state()) } }
+    }
+
+    fun checkUpdates() {
+        activity.lifecycleScope.launch { if (updates.automatic()) notifyState() }
     }
 
     fun event(name: String, data: JSONObject) {

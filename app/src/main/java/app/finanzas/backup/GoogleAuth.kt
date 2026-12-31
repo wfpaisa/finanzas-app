@@ -12,12 +12,24 @@ import com.google.android.gms.common.api.Scope
 import kotlinx.coroutines.*
 import kotlinx.coroutines.tasks.await
 
+private val unregistered = Regex("284(04|44)|developer console|unregistered", RegexOption.IGNORE_CASE)
+
+fun authError(code: Int, detail: String? = null): UserMessage = when {
+    code == 7 -> UserMessage("Revisa tu conexión a internet y vuelve a conectar Google Drive.")
+    code == 10 || code == 12500 || unregistered.containsMatchIn(detail.orEmpty()) ->
+        UserMessage("Google no reconoce esta instalación de Finanzas. Regístrala en Google Cloud con los pasos de la guía “Configurar Google Drive”, publicada en GitHub. Código de Google: $code.")
+    code == 16 || code == 12501 ->
+        UserMessage("No se conectó Google Drive. Si cerraste la ventana de Google, vuelve a intentarlo. Si elegiste tu cuenta, revisa que Finanzas esté registrada en Google Cloud. Código de Google: $code.")
+    else -> UserMessage("Google no pudo autorizar el acceso a Drive. Vuelve a conectar tu cuenta. Código de Google: $code.")
+}
+
 class GoogleAuth(private val context: Context, activity: FragmentActivity? = null) {
     private val client by lazy { Identity.getAuthorizationClient(context) }
     private var pending: CompletableDeferred<String?>? = null
     private val launcher = activity?.registerForActivityResult(StartIntentSenderForResult()) {
         val deferred = pending ?: return@registerForActivityResult
-        if (it.resultCode != Activity.RESULT_OK) deferred.complete(null)
+        // Google también devuelve aquí sus errores de configuración con RESULT_CANCELED.
+        if (it.resultCode != Activity.RESULT_OK && it.data == null) deferred.completeExceptionally(authError(16))
         else try {
             deferred.complete(client.getAuthorizationResultFromIntent(it.data).accessToken)
         } catch (e: Exception) { deferred.completeExceptionally(e) }
@@ -40,12 +52,7 @@ class GoogleAuth(private val context: Context, activity: FragmentActivity? = nul
                 } finally { pending = null }
             }
         } catch (e: ApiException) {
-            when (e.statusCode) {
-                16, 12501 -> return null
-                7 -> throw UserMessage("Revisa tu conexión a internet y vuelve a conectar Google Drive.")
-                10, 12500 -> throw UserMessage("Falta configurar el acceso a Google Drive para esta app. Sigue los pasos de docs/google-drive.md.")
-                else -> throw DriveError(401)
-            }
+            throw authError(e.statusCode, e.message)
         }
     }
 }

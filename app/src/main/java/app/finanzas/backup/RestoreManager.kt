@@ -16,6 +16,8 @@ class RestoreManager(private val app: FinanzasApp) {
 
     suspend fun restore(source: File, password: String?, work: File) {
         val incoming = File(work, "incoming")
+        if (BackupArchive.isExport(source))
+            throw UserMessage("Este archivo se creó con «Exportar mis datos». Ábrelo en Más → Respaldos con «Importar datos».")
         val encrypted = source.inputStream().use { it.read() != 'P'.code }
         val zip = if (!encrypted) source else {
             if (password.isNullOrEmpty()) throw UserMessage("Escribe la clave del respaldo para recuperarlo.")

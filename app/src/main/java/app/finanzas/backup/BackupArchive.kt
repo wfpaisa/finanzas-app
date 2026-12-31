@@ -7,6 +7,13 @@ import java.util.zip.ZipFile
 object BackupArchive {
     const val LIMIT = 4L * 1024 * 1024 * 1024
 
+    /** Los datos exportados desde la web (ZIP o JSON) se importan; no se restauran. */
+    fun isExport(file: File): Boolean = when (file.inputStream().use { it.read() }) {
+        '{'.code -> true
+        'P'.code -> runCatching { ZipFile(file).use { it.getEntry("finanzas.json") != null } }.getOrDefault(false)
+        else -> false
+    }
+
     fun unpack(zip: File, root: File, limit: Long = LIMIT) {
         require(root.mkdir())
         var remaining = limit

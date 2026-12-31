@@ -18,6 +18,8 @@ export function connect(
     "respaldo.guardarArchivo",
     "respaldo.restaurarArchivo",
     "bloqueo.cambiar",
+    "actualizacion.buscar",
+    "actualizacion.instalar",
   ]);
 
   function receive(text: string) {

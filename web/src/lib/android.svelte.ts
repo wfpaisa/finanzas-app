@@ -18,6 +18,12 @@ export interface Estado {
     falloEn: number;
   };
   servidor: { activo: boolean; direcciones: string[]; mcp: boolean };
+  actualizacion: {
+    actual: string;
+    automatica: boolean;
+    revisada: number;
+    disponible: { version: string; notas: string; tamano: number } | null;
+  };
   bloqueo: { activo: boolean; disponible: boolean };
   respaldo: {
     conectado: boolean;

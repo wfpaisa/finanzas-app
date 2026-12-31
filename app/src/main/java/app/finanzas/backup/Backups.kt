@@ -74,7 +74,7 @@ class Backups(private val app: FinanzasApp, activity: FragmentActivity? = null) 
     private suspend fun save(work: File, key: String?, drive: DriveClient?): Any {
         val suffix = if (key.isNullOrEmpty()) ".zip" else ".finz"
         val name = SimpleDateFormat("'finanzas-'yyyy-MM-dd-HHmm", Locale.ROOT).format(Date()) + suffix
-        val uri = if (drive == null) pick(name) ?: return cancelled() else null
+        val uri = if (drive == null) pick(name.replace("finanzas-", "finanzas-copia-")) ?: return cancelled() else null
         val snapshot = manager.snapshot()
         try {
             val file = if (key.isNullOrEmpty()) snapshot else File(work, name).also { encrypted ->

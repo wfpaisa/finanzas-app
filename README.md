@@ -11,12 +11,28 @@ Finanzas personales en el celular, sin depender de un servidor. La aplicación i
 - **MCP.** Permite que un asistente consulte los datos y configure cuentas y avisos. Está apagado al instalar.
 - **Bloqueo.** Usa la huella o el bloqueo de pantalla del celular.
 
+## Capturas
+
+Los nombres y montos son ficticios.
+
+| Resumen | Movimientos | Análisis | Cuentas |
+| --- | --- | --- | --- |
+| <img src="docs/capturas/resumen.png" width="200" alt="Saldo, reservas, deudas y gastos del mes"> | <img src="docs/capturas/movimientos.png" width="200" alt="Movimientos de cada día"> | <img src="docs/capturas/analisis.png" width="200" alt="Gastos del mes por categoría"> | <img src="docs/capturas/cuentas.png" width="200" alt="Saldo de cada cuenta"> |
+
+| Avisos del banco | Respaldos | Modo servidor | Actualizaciones |
+| --- | --- | --- | --- |
+| <img src="docs/capturas/avisos.png" width="200" alt="Avisos del banco por revisar"> | <img src="docs/capturas/respaldos.png" width="200" alt="Copias de seguridad en Google Drive y en archivos"> | <img src="docs/capturas/servidor.png" width="200" alt="Dirección para abrir Finanzas desde otro equipo"> | <img src="docs/capturas/actualizaciones.png" width="200" alt="Descarga de una versión nueva"> |
+
+Vista de escritorio desde otro equipo, con el modo servidor activo:
+
+<img src="docs/capturas/escritorio.png" width="820" alt="Resumen en la vista de escritorio">
+
 ## Instalar
 
 Requiere Android 10 o posterior y un procesador ARM de 64 bits. Descarga el APK desde [Releases](https://github.com/wfpaisa/finanzas-app/releases/latest) y ábrelo en el celular, o instálalo por USB:
 
 ```sh
-adb install -r Finanzas-1.0.0.apk
+adb install -r Finanzas-1.1.0.apk
 ```
 
 Android limita los permisos de notificaciones y SMS en las aplicaciones instaladas fuera de Play Store. Si aparece «Configuración restringida», abre la información de Finanzas en los ajustes de Android, toca el menú de tres puntos y elige **Permitir ajustes restringidos**.
@@ -29,9 +45,15 @@ Android limita los permisos de notificaciones y SMS en las aplicaciones instalad
 
 Para otro banco abre **Opciones avanzadas**. Ahí puedes elegir cualquier aplicación instalada, escribir el inicio de un SMS, agregar palabras de alerta, excluir aplicaciones, asignar cuentas por terminación, probar un aviso sin registrarlo o pegar la configuración exportada por la aplicación anterior.
 
+## Actualizaciones
+
+Desde la versión 1.1.0, Finanzas consulta una vez al día si hay una versión nueva en Releases. También puedes buscarla en **Más → Actualizaciones** o desactivar la búsqueda diaria. Al pulsar **Descargar e instalar**, la aplicación comprueba el tamaño, la huella SHA-256, el paquete y la firma del APK antes de abrir el instalador de Android. Android pide confirmar cada instalación y conserva tus datos.
+
+Para que una versión se pueda instalar así, publica en Releases un solo APK firmado con la misma llave, con una etiqueta como `v1.2.0` y un `versionCode` mayor.
+
 ## Traer los datos de la versión web
 
-En la web, entra a **Ajustes → Datos** y toca **Exportar**. En el celular crea tu cuenta, entra a **Más → Ajustes → Datos** y toca **Importar**. «Más → Respaldos» usa otro formato, con la base completa, y solo acepta copias hechas por esta aplicación.
+En la web, entra a **Ajustes → Cuenta y datos** y toca **Exportar mis datos**. En el celular crea tu cuenta, entra a **Más → Respaldos → Importar y exportar** y toca **Importar datos**. Las copias de seguridad de esa misma pantalla guardan la base completa y solo se abren con la aplicación de Android.
 
 ## Google Drive
 

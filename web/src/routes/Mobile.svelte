@@ -56,8 +56,9 @@
   const phone = $derived(android.state);
   const pages = [
     { id: "avisos", label: "Avisos del banco", icon: "notification-01", hint: "Registra movimientos con las notificaciones del banco" },
-    { id: "respaldos", label: "Respaldos", icon: "database-backup", hint: "Google Drive y archivos de este celular" },
+    { id: "respaldos", label: "Respaldos", icon: "database-backup", hint: "Copias de seguridad, importar y exportar" },
     { id: "servidor", label: "Modo servidor", icon: "server", hint: "Abre Finanzas desde otro equipo de tu red" },
+    { id: "actualizaciones", label: "Actualizaciones", icon: "download-04", hint: "Busca e instala versiones nuevas de Finanzas" },
   ];
   let locking = $state(false);
   async function lock(active: boolean) {
@@ -77,7 +78,7 @@
     { id: "plan", label: "Gastos e ingresos", short: "Gastos", icon: "chart-line-data-01" },
     { id: "ahorros", label: "Ahorros", icon: "piggy-bank" },
     { id: "movimientos", label: "Movimientos", icon: "exchange-01" },
-    { id: "mas", label: "Más", icon: "menu-01", count: phone?.avisos.porRevisar },
+    { id: "mas", label: "Más", icon: "menu-01", count: (phone?.avisos.porRevisar ?? 0) + (phone?.actualizacion.disponible ? 1 : 0) },
   ]);
   /** Lo que aparece al deslizar la barra de abajo: subpantallas que se abren como una pestaña. */
   const EXTRA = [
@@ -241,13 +242,13 @@
   const MORE = $derived([
     { href: "#/m?ver=cuentas", label: "Cuentas", icon: "wallet-01", hint: "Saldos, deudas y balance de cada cuenta" },
     { href: "#/m?ver=analisis", label: "Análisis", icon: "pie-chart", hint: "En qué gastas y de dónde recibes dinero" },
-    { href: "#/m?ver=ajustes", label: "Ajustes", icon: "settings-01", hint: "Categorías, acceso por API y tu cuenta" },
+    { href: "#/m?ver=ajustes", label: "Ajustes", icon: "settings-01", hint: "Tu cuenta, categorías, apariencia y acceso por API" },
   ]);
 
   // Las subpantallas se abren encima de su pestaña, en la misma ruta
   // (`#/m?ver=ajustes`): así el botón de atrás del teléfono vuelve a ella.
   const SUBS: Record<string, Tab> = {
-    ...(android.available ? { avisos: "mas", "avisos-config": "mas", respaldos: "mas", servidor: "mas" } as const : {}),
+    ...(android.available ? { avisos: "mas", "avisos-config": "mas", respaldos: "mas", servidor: "mas", actualizaciones: "mas" } as const : {}),
     buscar: "movimientos",
     cuentas: "mas",
     administrar: "mas",
@@ -464,6 +465,9 @@
                     <span class="m-sub">{phone.servidor.direcciones[0] ? "Activo: " + phone.servidor.direcciones[0] : "Activo, sin dirección de red"}</span>
                   {/if}
                 </span>
+                {#if item.id === "actualizaciones" && phone?.actualizacion.disponible}
+                  <span class="tag">Versión nueva</span>
+                {/if}
                 {#if item.id === "avisos" && phone?.avisos.porRevisar}
                   <span class="tag" aria-label={phone.avisos.porRevisar + " por revisar"}>{phone.avisos.porRevisar}</span>
                 {/if}
@@ -497,11 +501,13 @@
           />
         </li>
         <li class="m-menu-row">
-          <span class="m-menu-ic"><Icon name="paint-board" size={18} /></span>
-          <span class="m-txt">
-            <span class="m-desc">Estilo sólido</span>
-            <span class="m-sub">Fondo liso, sin degradados</span>
-          </span>
+          <a class="m-style" href="#/m?ver=ajustes&seccion=apariencia">
+            <span class="m-menu-ic"><Icon name="paint-board" size={18} /></span>
+            <span class="m-txt">
+              <span class="m-desc">Estilo sólido</span>
+              <span class="m-sub">Ver estilos y colores</span>
+            </span>
+          </a>
           <label class="switch">
             <input
               type="checkbox"
@@ -896,6 +902,13 @@
 
     & a:active {
       background: var(--bg-hover);
+    }
+
+    & .m-menu-row > .m-style {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
     }
 
     & .m-menu-row > :is(.m-desc, .m-txt) {

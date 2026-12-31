@@ -149,6 +149,7 @@ class MainActivity : FragmentActivity() {
             window.clearFlags(FLAG_SECURE)
             bridge.notifyState()
         }
+        bridge.checkUpdates()
     }
 
     override fun onPause() {

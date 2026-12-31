@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { matchingAccount, banks, importLines, origin } from "../src/components/android/origins";
+import { rejectAndroidCopy } from "../src/lib/androidCopy";
 import { SOURCE_LABEL } from "../src/lib/labels";
 import { BANCOS } from "../src/lib/bancos";
 
@@ -77,4 +78,19 @@ test("envía el ZIP en orden y sin exceder el límite del puente", async () => {
 test("reconoce la cuenta aunque cambien los espacios o los dos puntos", () => {
   expect(matchingAccount([{ id: "a", name: "Banco Principal" }], "BancoPrincipal:")).toBe("a");
   expect(banks([], [{ tipo: "sms", valor: "BancoPrincipal:" }], [], "")[0].nombre).toBe("BancoPrincipal");
+});
+
+test("la descarga de una actualización no vence por tiempo", async () => {
+  const bridge: Bridge = { onmessage: null, postMessage() {} };
+  const { call } = connect(bridge, () => {}, 5);
+  const install = call("actualizacion.instalar");
+  await expect(call("estado")).rejects.toThrow("tardó demasiado");
+  bridge.onmessage?.(new MessageEvent("message", { data: '{"id":1,"ok":true,"result":true}' }));
+  expect(await install).toBe(true as never);
+});
+
+test("al importar explica que una copia de Android se restaura en el celular", () => {
+  expect(() => rejectAndroidCopy(["data.db"])).toThrow("Restaurar copia");
+  expect(() => rejectAndroidCopy([], "FINZ01demo")).toThrow("con clave");
+  rejectAndroidCopy(["finanzas.json"], "{}");
 });

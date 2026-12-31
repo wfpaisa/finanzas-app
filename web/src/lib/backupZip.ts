@@ -5,6 +5,7 @@
  * aquí se descargan los adjuntos, se empaca y, al importar, se suben al
  * movimiento nuevo que les corresponde.
  */
+import { rejectAndroidCopy } from "./androidCopy";
 import { pb } from "./pb.svelte";
 
 const DATA = "finanzas.json";
@@ -61,6 +62,7 @@ export async function readBackup(file: File): Promise<{ backup: Backup; files: B
     } catch {
       throw new Error("El zip está dañado o no se puede leer.");
     }
+    rejectAndroidCopy(Object.keys(entries));
     if (!entries[DATA]) throw new Error("El zip no es un respaldo de Finanzas.");
     text = strFromU8(entries[DATA]);
     for (const [path, bytes] of Object.entries(entries)) {
@@ -72,6 +74,7 @@ export async function readBackup(file: File): Promise<{ backup: Backup; files: B
     }
   } else {
     text = await file.text();
+    rejectAndroidCopy([], text);
   }
   let backup: Backup;
   try {

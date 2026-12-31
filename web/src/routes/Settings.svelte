@@ -1,15 +1,17 @@
 <!--
-  Ajustes, en tres secciones para no bajar por una página larga:
+  Ajustes, en cuatro secciones para no bajar por una página larga:
   - Cuenta y datos: el perfil, la clave, las invitaciones, lo automático y
-    el respaldo.
+    los datos.
+  - Apariencia: el estilo y el color.
   - Categorías: icono, color, etiquetas y presupuesto. Gasto e ingreso en la
     misma lista.
   - Acceso por API: los tokens para asistentes y programas.
   La sección va en la URL (`?seccion=`), así se puede enlazar.
 -->
 <script lang="ts">
-  import { android, saveFile } from "../lib/android.svelte";
+  import { android } from "../lib/android.svelte";
   import ApiTokens from "../components/app/ApiTokens.svelte";
+  import DataTransfer from "../components/app/DataTransfer.svelte";
   import IconSelect from "../components/app/IconSelect.svelte";
   import InvitationsCard from "../components/app/InvitationsCard.svelte";
   import MoneyInput from "../components/app/MoneyInput.svelte";
@@ -21,7 +23,6 @@
   import Icon from "../components/Icon.svelte";
   import { Button, ConfirmDialog, Field, Input, Modal } from "../components/ui";
   import Tag, { type Tone } from "../components/ui/Tag.svelte";
-  import type { Backup, BackupFiles } from "../lib/backupZip";
   import type { Kind } from "../lib/finance";
   import { notify } from "../lib/notify.svelte";
   import { pb, session } from "../lib/pb.svelte";
@@ -35,6 +36,7 @@
   const SECTIONS = [
     { id: "cuenta", label: "Cuenta y datos", icon: "user-circle" },
     { id: "categorias", label: "Categorías", icon: "tag-01" },
+    { id: "apariencia", label: "Apariencia", icon: "paint-board" },
     { id: "api", label: "Acceso por API", icon: "key-01" },
   ] as const;
   type Section = (typeof SECTIONS)[number]["id"];
@@ -78,12 +80,8 @@
   let confirmDelete = $state(false);
   let running = $state(false);
 
-  let exporting = $state(false);
-  let backupFile = $state<{ name: string; data: Backup; files: BackupFiles; count: number; attachments: number } | null>(null);
-  let restoring = $state(false);
   let confirmClean = $state(false);
   let cleaning = $state(false);
-  let fileInput = $state<HTMLInputElement>();
 
   function edit(c: Category | null, kind: Kind = "expense") {
     editing = c;
@@ -158,68 +156,6 @@
       notify.fail(err);
     } finally {
       running = false;
-    }
-  }
-
-  async function exportBackup() {
-    exporting = true;
-    try {
-      const { exportZip } = await import("../lib/backupZip");
-      const blob = await exportZip();
-      const name = `finanzas-${new Date().toISOString().slice(0, 10)}.zip`;
-      if (android.available) return await saveFile(blob, name);
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } catch (err) {
-      notify.fail(err);
-    } finally {
-      exporting = false;
-    }
-  }
-
-  async function pickBackup(file: File | undefined) {
-    if (!file) return;
-    try {
-      const { readBackup } = await import("../lib/backupZip");
-      const { backup, files } = await readBackup(file);
-      const count = backup.data.transactions?.length ?? 0;
-      const attachments = [...files.values()].reduce((n, l) => n + l.length, 0);
-      backupFile = { name: file.name, data: backup, files, count, attachments };
-    } catch (err) {
-      notify.fail(err);
-    } finally {
-      if (fileInput) fileInput.value = "";
-    }
-  }
-
-  async function restoreBackup() {
-    if (!backupFile) return;
-    restoring = true;
-    try {
-      const r = await pb.send<{ transactions: number; accounts: number; files?: Record<string, string> }>("/api/finanzas/backup", {
-        method: "POST",
-        body: backupFile.data,
-      });
-      let failed = 0;
-      if (backupFile.files.size) {
-        const { uploadFiles } = await import("../lib/backupZip");
-        failed = await uploadFiles(backupFile.files, r.files ?? {});
-      }
-      // El respaldo trae el nombre y el color de fondo: la sesión los recoge.
-      await pb.collection("users").authRefresh();
-      await reload();
-      touchTransactions();
-      const attachments = backupFile.attachments - failed;
-      backupFile = null;
-      notify.done(`Importado: ${r.accounts} cuentas y ${r.transactions} movimientos${attachments ? `, con ${attachments} adjuntos` : ""}.`);
-      if (failed) notify.fail(new Error(`${failed} adjuntos no se pudieron subir.`));
-    } catch (err) {
-      notify.fail(err);
-    } finally {
-      restoring = false;
     }
   }
 
@@ -316,6 +252,39 @@
     </div>
   {:else if section === "api"}
     <ApiTokens />
+  {:else if section === "apariencia"}
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Apariencia</h3>
+          <p class="card-sub">Elige el estilo y el color. El color se guarda en tu cuenta y el estilo en {android.available ? "este celular" : "este navegador"}.</p>
+        </div>
+      </div>
+      <div class="card-body stack">
+        <!-- Sin <label>: envuelven varios botones, y un clic en el espacio
+             libre pulsaría el primero. -->
+        <div class="field block" role="group" aria-labelledby="estilo-label">
+          <span class="field-label" id="estilo-label">Estilo</span>
+          <Segmented
+            label="Estilo"
+            bind:value={() => estilo.value, (v) => estilo.set(v)}
+            options={[
+              { id: "bruma", label: "Bruma" },
+              { id: "solido", label: "Sólido" },
+            ]}
+          />
+          <span class="field-hint">
+            {estilo.value === "solido"
+              ? "Fondo liso y sombras suaves. El color se aplica a botones, secciones e íconos."
+              : "Fondo con degradado y tarjetas de vidrio. El color tiñe el fondo."}
+          </span>
+        </div>
+        <div class="field block" role="group" aria-labelledby="color-label">
+          <span class="field-label" id="color-label">Color</span>
+          <TintPicker />
+        </div>
+      </div>
+    </div>
   {:else}
     <div class="stack">
       <div class="split-even">
@@ -343,51 +312,28 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h3 class="card-title">Apariencia</h3>
-            <p class="card-sub">Elige el estilo y el color. El color se guarda en tu cuenta y el estilo en este navegador.</p>
+      {#if android.available}
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Respaldos, importar y exportar</h3>
+              <p class="card-sub">Guarda una copia de seguridad o pasa tus datos entre la versión web y este celular.</p>
+            </div>
           </div>
+          <div class="card-body"><a class="btn" href="#/m?ver=respaldos"><Icon name="database-backup" />Abrir Respaldos</a></div>
         </div>
-        <div class="card-body stack">
-          <!-- Sin <label>: envuelven varios botones, y un clic en el espacio
-               libre pulsaría el primero. -->
-          <div class="field block" role="group" aria-labelledby="estilo-label">
-            <span class="field-label" id="estilo-label">Estilo</span>
-            <Segmented
-              label="Estilo"
-              bind:value={() => estilo.value, (v) => estilo.set(v)}
-              options={[
-                { id: "bruma", label: "Bruma" },
-                { id: "solido", label: "Sólido" },
-              ]}
-            />
-            <span class="field-hint">
-              {estilo.value === "solido"
-                ? "Fondo liso y sombras suaves. El color se aplica a botones, secciones e íconos."
-                : "Fondo con degradado y tarjetas de vidrio. El color tiñe el fondo."}
-            </span>
-          </div>
-          <div class="field block" role="group" aria-labelledby="color-label">
-            <span class="field-label" id="color-label">Color</span>
-            <TintPicker />
-          </div>
-        </div>
-      </div>
+      {:else}
+        <DataTransfer />
+      {/if}
 
       <div class="card">
         <div class="card-head">
           <div>
-            <h3 class="card-title">Datos</h3>
-            <p class="card-sub">Exporta tus cuentas, categorías, movimientos, programaciones, ahorros y adjuntos en un archivo ZIP. También puedes importar respaldos ZIP o JSON anteriores.</p>
+            <h3 class="card-title">Eliminar datos</h3>
+            <p class="card-sub">Borra tus cuentas, movimientos, programaciones y ahorros para empezar de nuevo.</p>
           </div>
         </div>
-        <div class="card-body data-actions">
-          <Button loading={exporting} onclick={exportBackup}><Icon name="database-export" />Exportar</Button>
-          <Button onclick={() => fileInput?.click()}><Icon name="database-import" />Importar</Button>
-          <input bind:this={fileInput} type="file" accept=".zip,.json,application/zip,application/json" hidden onchange={(e) => pickBackup(e.currentTarget.files?.[0])} />
-          <span class="flex-1"></span>
+        <div class="card-body">
           <Button variant="ghost" class="btn-danger" onclick={() => (confirmClean = true)}><Icon name="delete-02" />Eliminar todos los datos</Button>
         </div>
       </div>
@@ -455,16 +401,6 @@
 />
 
 <ConfirmDialog
-  open={!!backupFile}
-  onClose={() => (backupFile = null)}
-  title="Importar respaldo"
-  message={`${backupFile?.name} contiene ${backupFile?.count} movimientos${backupFile?.attachments ? ` y ${backupFile.attachments} adjuntos` : ""}. Al continuar, reemplazará todos tus datos actuales. Descarga primero una copia si quieres conservarlos.`}
-  confirmLabel="Reemplazar todo"
-  busy={restoring}
-  onConfirm={restoreBackup}
-/>
-
-<ConfirmDialog
   open={confirmClean}
   onClose={() => (confirmClean = false)}
   title="Eliminar todos los datos"
@@ -480,6 +416,29 @@
     margin-bottom: var(--sp-16);
     max-width: 100%;
     overflow-x: auto;
+
+    /* En el celular, el icono va sobre el nombre para que quepan las cuatro. */
+    @media (max-width: 640px) {
+      width: 100%;
+      border-radius: var(--radius-lg);
+
+      &::before {
+        border-radius: var(--radius-lg);
+      }
+
+      & .chip {
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: var(--sp-4);
+        height: auto;
+        min-width: 0;
+        padding: var(--sp-8) var(--sp-4);
+        font-size: 0.75rem;
+        line-height: 1.2;
+        white-space: normal;
+        text-align: center;
+      }
+    }
   }
 
   .cat-toolbar {
@@ -503,12 +462,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-6);
-  }
-
-  .data-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-8);
   }
 
   .cat-tag-filter,

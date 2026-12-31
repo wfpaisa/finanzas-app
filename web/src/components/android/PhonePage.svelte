@@ -4,6 +4,7 @@
   import Configure from "./Configure.svelte";
   import Backups from "./Backups.svelte";
   import Server from "./Server.svelte";
+  import Updates from "./Updates.svelte";
   import { Button } from "../ui";
 
   let { page }: { page: string } = $props();
@@ -12,6 +13,7 @@
     "avisos-config": "Configurar avisos",
     respaldos: "Respaldos",
     servidor: "Modo servidor",
+    actualizaciones: "Actualizaciones",
   };
 </script>
 
@@ -30,5 +32,7 @@
     <Backups />
   {:else if page === "servidor"}
     <Server />
+  {:else if page === "actualizaciones"}
+    <Updates />
   {/if}
 </div>

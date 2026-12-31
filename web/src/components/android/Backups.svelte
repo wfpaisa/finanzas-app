@@ -4,6 +4,7 @@
   import { notify } from "../../lib/notify.svelte";
   import { logout } from "../../lib/pb.svelte";
   import { Button, Input } from "../ui";
+  import DataTransfer from "../app/DataTransfer.svelte";
   import Toggle from "./Toggle.svelte";
   import { rows } from "./origins";
   import Sheet from "./Sheet.svelte";
@@ -66,6 +67,14 @@
   }
 </script>
 
+{#if !first}
+  <div class="intro">
+    <h2 class="card-title">Copias de seguridad</h2>
+    <p class="card-sub">Guardan todo lo que hay en este celular para recuperarlo si lo pierdes o lo cambias. Solo se abren con Finanzas para Android.</p>
+  </div>
+{:else}
+  <p class="card-sub">Elige una copia de seguridad guardada con Finanzas para Android. Si exportaste tus datos desde la versión web, crea primero tu cuenta e impórtalos en Más → Respaldos.</p>
+{/if}
 {#if error && !target && !disconnect}
   <p role="alert">{error}</p>
   <Button onclick={() => run()}>Volver a consultar</Button>
@@ -91,7 +100,7 @@
 {/if}
 {#if drive}
   <section class="card card-body">
-    <h2 class="card-title">Respaldos guardados</h2>
+    <h2 class="card-title">Copias en Google Drive</h2>
     {#if drive.conectado}
       {#each copies as c}
         <div class="line copy">
@@ -107,9 +116,9 @@
   </section>
 {/if}
 <section class="card card-body">
-  <h2 class="card-title">Archivos de este celular</h2>
-  {#if !first}<Button disabled={busy} onclick={() => run("guardarArchivo")}>Guardar en un archivo</Button>{/if}
-  <Button disabled={busy} onclick={() => target = { id:"", nombre:"" }}>Restaurar desde un archivo</Button>
+  <h2 class="card-title">Copias en un archivo</h2>
+  {#if !first}<Button disabled={busy} onclick={() => run("guardarArchivo")}>Guardar copia en un archivo</Button>{/if}
+  <Button disabled={busy} onclick={() => target = { id:"", nombre:"" }}>Restaurar copia desde un archivo</Button>
 </section>
 {#if !first && drive}
   <details class="card card-body" bind:open={protect} ontoggle={e => {if (!e.currentTarget.open) password=confirmation="";}}>
@@ -130,6 +139,13 @@
 {/if}
 {#if drive?.conectado}
   <Button variant="ghost" disabled={busy} onclick={() => disconnect=true}>Desconectar Google Drive</Button>
+{/if}
+{#if !first}
+  <div class="intro">
+    <h2 class="card-title">Versión web</h2>
+    <p class="card-sub">Para traer tus datos de la web, expórtalos allí e impórtalos aquí. También puedes llevarlos de este celular a la web.</p>
+  </div>
+  <DataTransfer />
 {/if}
 {#if disconnect}
   <Sheet title="Desconectar Google Drive" close={() => {if (!busy) disconnect=false;}}>
@@ -165,6 +181,7 @@
   </Sheet>
 {/if}
 <style>
+  .intro { display:grid; gap:var(--sp-4); margin-top:var(--sp-8); }
   .copy { flex-wrap:wrap; }
   .copy small { display:block; }
   .copy + .copy { border-top:1px solid var(--border); padding-top:var(--sp-8); }
