@@ -1,3 +1,4 @@
+import { shouldWarn } from "../src/lib/updates";
 import { expect, test } from "bun:test";
 import { matchingAccount, banks, importLines, origin } from "../src/components/android/origins";
 import { rejectAndroidCopy } from "../src/lib/androidCopy";
@@ -87,6 +88,16 @@ test("la descarga de una actualización no vence por tiempo", async () => {
   await expect(call("estado")).rejects.toThrow("tardó demasiado");
   bridge.onmessage?.(new MessageEvent("message", { data: '{"id":1,"ok":true,"result":true}' }));
   expect(await install).toBe(true as never);
+});
+
+test("avisa de una versión nueva hasta que se cierra el aviso", () => {
+  const update = { automatica: true, disponible: { version: "1.2.0" } };
+  expect(shouldWarn(undefined, "")).toBe(false);
+  expect(shouldWarn({ ...update, disponible: null }, "")).toBe(false);
+  expect(shouldWarn(update, "")).toBe(true);
+  expect(shouldWarn(update, "1.2.0")).toBe(false);
+  expect(shouldWarn(update, "1.1.9")).toBe(true);
+  expect(shouldWarn({ ...update, automatica: false }, "")).toBe(false);
 });
 
 test("al importar explica que una copia de Android se restaura en el celular", () => {

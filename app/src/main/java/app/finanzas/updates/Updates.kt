@@ -39,12 +39,14 @@ class Updates(private val app: FinanzasApp, private val activity: FragmentActivi
         if (release == null) folder.listFiles()?.forEach { it.delete() }
     }
 
-    /** Una vez al día, al abrir la app. Devuelve si consultó. */
-    suspend fun automatic(): Boolean {
-        val elapsed = System.currentTimeMillis() - maxOf(prefs.getLong("checked", 0), prefs.getLong("tried", 0))
-        if (!prefs.getBoolean("auto", true) || elapsed in 0 until TimeUnit.DAYS.toMillis(1)) return false
-        // Sin conexión se intenta de nuevo en una hora, no en cada regreso a la app.
-        prefs.edit().putLong("tried", System.currentTimeMillis() - TimeUnit.HOURS.toMillis(23)).apply()
+    /**
+     * Al abrir la app, cuando ya se ve. Si solo volvió del fondo ([loaded] falso), no repite la
+     * consulta de hace un momento: elegir un archivo también saca la app de la pantalla.
+     * Devuelve si consultó.
+     */
+    suspend fun automatic(loaded: Boolean): Boolean {
+        val elapsed = System.currentTimeMillis() - prefs.getLong("checked", 0)
+        if (!prefs.getBoolean("auto", true) || !loaded && elapsed in 0 until TimeUnit.MINUTES.toMillis(5)) return false
         return try { check(); true }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { false }

@@ -9,6 +9,7 @@
   import Logo from "./components/Logo.svelte";
   import TransactionForm from "./components/app/TransactionForm.svelte";
   import TxScreen from "./components/mobile/TxScreen.svelte";
+  import UpdateNotice from "./components/android/UpdateNotice.svelte";
   import TooltipLayer from "./components/TooltipLayer.svelte";
   import { ErrorNote, Loading, Modal, SuccessNote } from "./components/ui";
   import ModeToggle from "./components/ui/ModeToggle.svelte";
@@ -379,6 +380,8 @@
     {knownTags}
   />
 {/if}
+
+{#if session.user && android.available}<UpdateNotice />{/if}
 
 <ErrorNote message={notify.error} />
 <SuccessNote message={notify.ok} duration={3000} />

@@ -185,8 +185,8 @@ class Bridge(private val activity: FragmentActivity, private val theme: (Int, Bo
         if (proxy != null) activity.lifecycleScope.launch { runCatching { event("estado", state()) } }
     }
 
-    fun checkUpdates() {
-        activity.lifecycleScope.launch { if (updates.automatic()) notifyState() }
+    fun checkUpdates(loaded: Boolean) {
+        activity.lifecycleScope.launch { if (updates.automatic(loaded)) notifyState() }
     }
 
     fun event(name: String, data: JSONObject) {

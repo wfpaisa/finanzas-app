@@ -32,7 +32,7 @@ Vista de escritorio desde otro equipo, con el modo servidor activo:
 Requiere Android 10 o posterior y un procesador ARM de 64 bits. Descarga el APK desde [Releases](https://github.com/wfpaisa/finanzas-app/releases/latest) y ábrelo en el celular, o instálalo por USB:
 
 ```sh
-adb install -r Finanzas-1.1.5.apk
+adb install -r Finanzas-1.1.6.apk
 ```
 
 Android limita los permisos de notificaciones y SMS en las aplicaciones instaladas fuera de Play Store. Si aparece «Configuración restringida», abre la información de Finanzas en los ajustes de Android, toca el menú de tres puntos y elige **Permitir ajustes restringidos**.
@@ -47,7 +47,7 @@ Para otro banco abre **Opciones avanzadas**. Ahí puedes elegir cualquier aplica
 
 ## Actualizaciones
 
-Desde la versión 1.1.0, Finanzas consulta una vez al día si hay una versión nueva en Releases. También puedes buscarla en **Más → Actualizaciones** o desactivar la búsqueda diaria. Al pulsar **Descargar e instalar**, la aplicación comprueba el tamaño, la huella SHA-256, el paquete y la firma del APK antes de abrir el instalador de Android. Android pide confirmar cada instalación y conserva tus datos.
+Cada vez que se abre, Finanzas consulta si hay una versión nueva en Releases y muestra un aviso para instalarla. Si cierras el aviso, puedes actualizar después en **Más → Actualizaciones**, donde también se desactiva la búsqueda al abrir. Al pulsar **Descargar e instalar**, la aplicación comprueba el tamaño, la huella SHA-256, el paquete y la firma del APK antes de abrir el instalador de Android. Android pide confirmar cada instalación y conserva tus datos.
 
 Para que una versión se pueda instalar así, publica en Releases un solo APK firmado con la misma llave, con una etiqueta como `v1.2.0` y un `versionCode` mayor.
 

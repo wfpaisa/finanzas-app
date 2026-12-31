@@ -46,6 +46,9 @@ class MainActivity : FragmentActivity() {
     private var failed = false
     private var active = false
     private var prompting = false
+    // Lo que falta por buscar en esta apertura: se busca cuando la app ya se ve.
+    private var opened = false
+    private var fresh = false
     // Evita pedir la autenticación una y otra vez si la persona la cancela.
     private var asked = false
     private val locked get() = bridge.enabled && app.lock.isLocked
@@ -112,8 +115,12 @@ class MainActivity : FragmentActivity() {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         onBackPressedDispatcher.addCallback(this) {
             val view = web
-            if (!locked && loaded && view != null && view.canGoBack()) view.goBack()
-            else moveTaskToBack(true)
+            if (locked || !loaded || view == null) moveTaskToBack(true)
+            else if (view.canGoBack()) view.goBack()
+            // canGoBack no cuenta lo que se abrió sin un toque, como el aviso de versión nueva (ver router.svelte.ts).
+            else view.evaluateJavascript("!!history.state?.capa && (history.back(), true)") {
+                if (it != "true") moveTaskToBack(true)
+            }
         }
         onNotice(intent)
         lifecycleScope.launch {
@@ -164,6 +171,7 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         app.lock.onForeground()
         active = true
+        opened = true
         render()
         if (server.state.value == PocketBaseServer.Stopped) startServer()
         else if (server.state.value == PocketBaseServer.Ready) app.syncOrigins()
@@ -175,7 +183,6 @@ class MainActivity : FragmentActivity() {
             window.clearFlags(FLAG_SECURE)
             bridge.notifyState()
         }
-        bridge.checkUpdates()
         root.post {
             if (locked && !asked && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) authenticate()
         }
@@ -253,6 +260,11 @@ class MainActivity : FragmentActivity() {
             destination = null
             web?.loadUrl("$ORIGIN/#/m?ver=$it")
         }
+        if (visible && (opened || fresh)) {
+            bridge.checkUpdates(fresh)
+            opened = false
+            fresh = false
+        }
         web?.isVisible = visible
         panel.isVisible = !visible
         button.isVisible = locked || failed || state is PocketBaseServer.Failed
@@ -296,6 +308,7 @@ class MainActivity : FragmentActivity() {
         }
         val view = WebView(this)
         web = view
+        fresh = true
         root.addView(view, 0)
         view.settings.apply {
             javaScriptEnabled = true
