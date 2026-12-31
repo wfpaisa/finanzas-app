@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ClientResponseError } from "pocketbase";
 
-import { balanceDelta, classify, coalesce, newId, overlay, type OutboxItem } from "../src/lib/outbox";
+import { balanceDelta, classify, coalesce, forTotals, newId, overlay, type OutboxItem } from "../src/lib/outbox";
 
 const item = (p: Partial<OutboxItem>): OutboxItem => ({
   key: `transactions/${p.id ?? "a"}`,
@@ -155,4 +155,17 @@ describe("saldos mientras tanto", () => {
     ]);
     expect(d.A ?? 0).toBe(0);
   });
+});
+
+test("los totales conservan el valor del servidor ante ediciones y borrados rechazados", () => {
+  const server = [{ id: "a", amount: 100 }, { id: "b", amount: 200 }];
+  const items = [
+    item({ op: "update", data: { amount: 900 }, error: "error" }),
+    item({ id: "b", op: "delete", error: "error" }),
+    item({ id: "c", data: { amount: 400 }, error: "error" }),
+    item({ id: "d", data: { amount: 500 } }),
+  ];
+  const rows = (queue: OutboxItem[]) => overlay("transactions", server, queue, () => true);
+  expect(rows(forTotals(items)).map((t) => t.amount)).toEqual([100, 200, 500]);
+  expect(rows(items).filter((t) => t._error).map((t) => t.amount)).toEqual([900, 200, 400]);
 });

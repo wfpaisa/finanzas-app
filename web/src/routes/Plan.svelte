@@ -73,11 +73,10 @@
       else sum.other += t.amount;
     }
     const goals = new Set(store.savings.map((s) => s.id));
-    const own = new Set(store.accounts.map((a) => a.id));
     sum.savings = Math.max(
       0,
       store.movements
-        .filter((m) => goals.has(m.saving) && m.date.startsWith(year) && (!m.account || own.has(m.account)))
+        .filter((m) => goals.has(m.saving) && m.date.startsWith(year) && store.isOwnMovement(m))
         .reduce((a, m) => a + m.amount, 0),
     );
     return sum;
@@ -168,7 +167,7 @@
           <p>Cuánto reservar y cuánto queda para gastar. Cambia el mes arriba para ver otro.</p>
         </div>
       </header>
-      <PlanCards {ym} />
+      <PlanCards {ym} cards={cards.current.total} />
     </section>
 
     <RecurringMonth bind:ym />

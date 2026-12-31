@@ -118,14 +118,13 @@
   // en la cuenta elegida. La etiqueta no aplica: los ahorros no la llevan.
   const savedIn = (from: string, to: string) => {
     const goals = new Set(store.savings.map((g) => g.id));
-    const own = new Set(store.accounts.map((a) => a.id));
     return store.movements
       .filter(
         (m) =>
           goals.has(m.saving) &&
           m.date.slice(0, 10) >= from &&
           m.date.slice(0, 10) < to &&
-          (!m.account || own.has(m.account)) &&
+          store.isOwnMovement(m) &&
           (!account || m.account === account),
       )
       .reduce((s, m) => s + m.amount, 0);

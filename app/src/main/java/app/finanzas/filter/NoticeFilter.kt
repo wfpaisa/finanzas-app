@@ -38,9 +38,14 @@ object VerificationCodeDetector {
 }
 
 object AdvertisingDetector {
-    private val strong = Regex("""\btienes\s+\$[\d.,\s]+disponibles\b|\bpre[- ]?aprobado\b|\btyc\b|\baplican (?:condiciones|terminos)\b""")
+    private val available = Regex("""\btienes\s+\$[\d.,\s]+disponibles\b""")
+    private val confirmed = Regex("""\b(?:compraste|pagaste|transferiste|enviaste|retiraste) (?:por )?(?:cop *\$?|\$) *\d""")
+    private val strong = Regex("""\bpre[- ]?aprobado\b|\btyc\b|\baplican (?:condiciones|terminos)\b""")
     private val mild = Regex("""\b(?:oferta|promocion|descuento|gana)\b""")
-    fun isStrong(text: String) = strong.containsMatchIn(normalized(text))
+    fun isStrong(text: String): Boolean {
+        val value = normalized(text)
+        return strong.containsMatchIn(value) || (available.containsMatchIn(value) && !confirmed.containsMatchIn(value))
+    }
     fun hasSignal(text: String) = mild.containsMatchIn(normalized(text))
 }
 

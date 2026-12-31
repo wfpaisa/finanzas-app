@@ -20,6 +20,7 @@ import {
   classify,
   coalesce,
   fatalMessage,
+  forTotals,
   keyOf,
   newId,
   type Op,
@@ -36,7 +37,8 @@ let online = $state(typeof navigator === "undefined" ? true : navigator.onLine);
 let reachable = $state(true);
 let syncing = $state(false);
 let authNeeded = $state(false);
-const delta = $derived(balanceDelta(items.filter((i) => !i.error)));
+const pending = $derived(forTotals(items));
+const delta = $derived(balanceDelta(pending));
 
 let owner = "";
 /** El que se está enviando: con ese ya no se junta nada. */
@@ -247,12 +249,15 @@ export const offline = {
   get authNeeded() {
     return authNeeded;
   },
+  get forTotals() {
+    return pending;
+  },
   get items() {
     return items;
   },
   /** Cuántos cambios esperan para enviarse. */
   get pending() {
-    return items.filter((i) => !i.error).length;
+    return pending.length;
   },
   /** Los que el servidor rechazó: la persona decide si reintentar o descartar. */
   get failed() {

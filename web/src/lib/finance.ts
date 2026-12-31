@@ -149,6 +149,10 @@ export function recurringKey(r: { id: string; frequency?: Frequency | "" }, ym: 
   return `rec:${r.id}:${freq === "yearly" ? ym.slice(0, 4) : ym}`;
 }
 
+export function paymentIn(r: RecurringLike, ym: string): number {
+  return r.kind === "expense" || (r.kind === "transfer" && r.for_payment) ? occursIn(r, ym) : 0;
+}
+
 /** Si un fijo cae en el mes dado ("AAAA-MM") y cuánto. */
 export function occursIn(r: RecurringLike, ym: string): number {
   if (r.paused) return 0;
@@ -217,6 +221,15 @@ export function reserveMonths(r: RecurringLike, ym: string, since: string): { du
   return { due, months };
 }
 
+// En un pago único la fecha indica cuándo vence, no cuándo empezar a ahorrar.
+export function reserveStart(r: RecurringLike, created: string): string {
+  return (r.frequency === "once" ? created : r.start_date || created).slice(0, 7);
+}
+
+export function reserveBehind(target: number, saved: number, quota: number, previous: number): number {
+  return Math.max(0, Math.min(target - quota, previous) - saved);
+}
+
 /** La cuota del mes: lo que falta, repartido en los meses que aún no se apartan, en pesos enteros hacia arriba. */
 export function reserveQuota(target: number, saved: number, pending: number): number {
   const left = Math.max(0, target - saved);
@@ -224,7 +237,11 @@ export function reserveQuota(target: number, saved: number, pending: number): nu
 }
 
 /** Lo que aporta al mes un ahorro desde las cuentas propias. */
-export const savingMonthly = (s: SavingLike) => (s.monthly_amount || 0) * (s.share ?? 1);
+export const savingMonthly = (s: SavingLike) => Math.round((s.monthly_amount || 0) * (s.share ?? 1));
+
+export function ownsMovement(m: { account: string; created_by: string }, accounts: Set<string>, user: string): boolean {
+  return m.account ? accounts.has(m.account) : m.created_by === user;
+}
 
 export interface PlanSummary {
   income: number;

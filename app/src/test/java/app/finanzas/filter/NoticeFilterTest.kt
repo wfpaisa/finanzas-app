@@ -7,6 +7,16 @@ import org.junit.Test
 
 class NoticeFilterTest {
     private val rules = FilterRules(setOf("com.bancodemo.app"), listOf("Banco Demo:", "Banco Principal:"), false)
+    @Test fun saldoDespuesDeUnaOperacion() {
+        val saldo = "Tienes $90.000 disponibles."
+        assertTrue(AdvertisingDetector.isStrong(saldo))
+        for (verb in listOf("Compraste", "Pagaste", "Transferiste", "Enviaste", "Retiraste")) {
+            assertFalse(AdvertisingDetector.isStrong("$verb por $20.000. $saldo"))
+        }
+        for (ad in listOf("preaprobado", "tyc", "aplican condiciones")) {
+            assertTrue(AdvertisingDetector.isStrong("Compraste $20.000. $saldo $ad"))
+        }
+    }
     @Test fun archivoDeCasos() {
         val json = checkNotNull(javaClass.getResource("/avisos.json")).readText()
         val cases = Json.parseToJsonElement(json).jsonArray

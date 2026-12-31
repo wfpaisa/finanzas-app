@@ -6,7 +6,7 @@
 import type { ChartConfiguration } from "chart.js";
 
 import { alpha, colorsFor, token } from "./colors";
-import { addMonths, occursIn, type SimRow } from "./finance";
+import { addMonths, occursIn, paymentIn, type SimRow } from "./finance";
 import { money, monthLabel } from "./format";
 import { colorOf } from "./palettes";
 import type { Recurring, Saving } from "./types";
@@ -38,9 +38,8 @@ export function nextMonthsChart(recurring: Recurring[], savings: number, ym: str
     let inc = 0;
     let exp = 0;
     for (const r of recurring) {
-      const v = occursIn(r, m);
-      if (r.kind === "income") inc += v;
-      else if (r.kind === "expense") exp += v;
+      if (r.kind === "income") inc += occursIn(r, m);
+      else exp += paymentIn(r, m);
     }
     income.push(inc);
     fixed.push(exp);

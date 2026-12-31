@@ -21,7 +21,8 @@
   import { addMonths, bucketize, byCategory, monthRange, today } from "../lib/finance";
   import { money, moneyShort, monthLabel } from "../lib/format";
   import { notify } from "../lib/notify.svelte";
-  import { cachedList } from "../lib/offline.svelte";
+  import { overlay } from "../lib/outbox";
+  import { cachedList, offline } from "../lib/offline.svelte";
   import { colorOf, tintFor } from "../lib/palettes";
   import { pb, session } from "../lib/pb.svelte";
   import { go, route } from "../lib/router.svelte";
@@ -37,7 +38,10 @@
   const from = `${addMonths(ym, -5)}-01`;
   const [, nextMonth] = monthRange(ym);
 
-  let txs = $state<Transaction[]>([]);
+  let serverTxs = $state<Transaction[]>([]);
+  const txs = $derived(overlay("transactions", serverTxs, offline.forTotals, (t) =>
+    t.date >= from && t.date < nextMonth,
+  ));
   let loading = $state(true);
 
   $effect(() => {
@@ -54,7 +58,7 @@
           sort: "-date,-created",
           expand: "rule",
         }),
-      (r) => alive && (txs = r),
+      (r) => alive && (serverTxs = r),
     )
       .catch(notify.fail)
       .finally(() => alive && (loading = false));
@@ -84,11 +88,10 @@
       else sum.variable += t.amount;
     }
     const goals = new Set(store.savings.map((g) => g.id));
-    const own = new Set(store.accounts.map((a) => a.id));
     sum.savings = Math.max(
       0,
       store.movements
-        .filter((m) => goals.has(m.saving) && m.date.startsWith(ym) && (!m.account || own.has(m.account)))
+        .filter((m) => goals.has(m.saving) && m.date.startsWith(ym) && store.isOwnMovement(m))
         .reduce((a, m) => a + m.amount, 0),
     );
     return sum;

@@ -5,6 +5,8 @@ import {
   cardCredit,
   cardDebt,
   cardPlan,
+  cardMovement,
+  planAmounts,
 } from "../src/lib/cards";
 import type { Account } from "../src/lib/types";
 
@@ -113,4 +115,19 @@ describe("accountAvailability", () => {
       accountAvailability(accounts, (id) => balances[id], 100_000),
     ).toEqual({ beforeDebts: 900_000, debt: 200_000, available: 700_000 });
   });
+});
+
+test("solo cuentan gastos desde la tarjeta y transferencias hacia ella en el mes", () => {
+  const cards = new Set(["*1234"]);
+  const t = { date: "2026-03-01", type: "expense", account: "*1234", to_account: "" } as const;
+  expect(cardMovement(t, "2026-03", cards)).toBe(true);
+  expect(cardMovement(t, "2026-04", cards)).toBe(false);
+  expect(cardMovement({ ...t, type: "transfer" }, "2026-03", cards)).toBe(false);
+  expect(cardMovement({ ...t, type: "transfer", account: "*5678", to_account: "*1234" }, "2026-03", cards)).toBe(true);
+});
+
+test("la reserva de tarjetas reduce lo disponible en el plan", () => {
+  const plan = { income: 100000, fixed: 40000, savings: 10000, free: 50000 };
+  expect(planAmounts(plan, 20000)).toEqual({ reserve: 70000, free: 30000 });
+  expect(planAmounts(plan, 0)).toEqual({ reserve: 50000, free: 50000 });
 });

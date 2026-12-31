@@ -137,9 +137,9 @@
   });
 
   // Y encima, lo que falta por enviar.
-  const txs = $derived.by(() => {
+  function transactions(items: OutboxItem[]) {
     const [from, to] = range;
-    return overlay("transactions", serverTxs, offline.items, (t) => {
+    return overlay("transactions", serverTxs, items, (t) => {
       const d = t.date.slice(0, 10);
       return d >= from && d < to;
     }).toSorted(
@@ -147,11 +147,13 @@
         b.date.localeCompare(a.date) ||
         String(b.created).localeCompare(String(a.created)),
     );
-  });
+  }
 
+  const txs = $derived(transactions(offline.items));
+  const totals = $derived(offline.failed.length ? transactions(offline.forTotals) : txs);
   const monthTxs = $derived(txs.filter((t) => t.date.slice(0, 7) === ym));
   // Arriba: el año en Mensual, el mes en lo demás.
-  const headTxs = $derived(view === "mensual" ? txs : monthTxs);
+  const headTxs = $derived(view === "mensual" ? totals : totals.filter((t) => t.date.startsWith(ym)));
   const income = $derived(sumOf(headTxs, "income"));
   const expense = $derived(sumOf(headTxs, "expense"));
 
@@ -391,22 +393,23 @@
         {#if view === "diario"}
           <DayList
             txs={monthTxs}
+            totals={headTxs}
             onOpen={(t) => txModal.edit(t)}
             empty={loading ? "" : `Sin movimientos en ${monthLabel(ym, true)}.`}
           />
         {:else if view === "calendario"}
-          <CalendarView {ym} {txs} onPick={(d) => (daySheet = d)} />
+          <CalendarView {ym} txs={totals} onPick={(d) => (daySheet = d)} />
         {:else if view === "mensual"}
           <MonthlyView
             {ym}
-            {txs}
+            txs={totals}
             onPick={(m) => {
               ym = m;
               view = "diario";
             }}
           />
         {:else}
-          <TotalView {ym} txs={monthTxs} />
+          <TotalView {ym} txs={headTxs} />
         {/if}
       </SlideIn>
     </MonthSwipe>

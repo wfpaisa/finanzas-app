@@ -1,6 +1,7 @@
+import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import samples from "../../app/src/test/resources/avisos.json";
-const { parse } = require("../pocketbase/pb_hooks/lib/avisos.js");
+const { parse, register } = require("../pocketbase/pb_hooks/lib/avisos.js");
 const { local, admin } = require("../pocketbase/pb_hooks/lib/dispositivo.js");
 const origin = "sms:banco demo";
 const accounts = [
@@ -235,4 +236,131 @@ test("el teléfono no reemplaza un monto ausente", () => {
     reason: "amount",
     parsed: { amount: 0, ref: "", to_ref: "" },
   });
+});
+
+test("el saldo a la fecha no es el monto de la compra", () => {
+  expect(read("Saldo a la fecha: $900.000. Compraste $20.000 con tu tarjeta *1234.").parsed.amount).toBe(20000);
+});
+test("el saldo disponible no invalida una operación confirmada", () => {
+  const text = "Compraste $20.000 con tu tarjeta *1234. Tienes $90.000 disponibles.";
+  expect(read(text)).toMatchObject({ status: "ready", parsed: { type: "expense", amount: 20000 } });
+  expect(read(text + " Tu informe").reason).toBe("informative");
+  expect(read(text + " Rechazada").reason).toBe("declined");
+  expect(read("Compraste ayer. Tienes $90.000 disponibles.").reason).toBe("informative");
+});
+for (const label of ["cuenta de ahorros número", "cuenta nro.", "producto no.", "bolsillo num.", "llave", "cuenta corriente"]) {
+  test("destino con " + label, () => {
+    expect(read("Transferiste $85.000 desde tu cuenta *1234 a tu " + label + " *5678", {}, accounts))
+      .toMatchObject({ status: "ready", parsed: { account: "a", type: "transfer", to_account: "b" } });
+  });
+}
+test("dos referencias propias sin destino claro requieren revisión", () => {
+  expect(read("Enviaste $85.000 desde *1234, destino *5678", {}, accounts))
+    .toMatchObject({ status: "review", reason: "to_account" });
+});
+
+class NoticeRecord {
+  constructor(public table: string, public fields: Record<string, string | number> = {}) {}
+  get id() { return this.getString("id"); }
+  getString(k: string) { return String(this.fields[k] ?? ""); }
+  getFloat(k: string) { return Number(this.fields[k]); }
+  set(k: string, v: string | number) { this.fields[k] = v; }
+}
+
+function bank() {
+  const db = new Database(":memory:");
+  db.run(`
+    CREATE TABLE accounts (id, owner, refs, archived DEFAULT 0);
+    CREATE TABLE aviso_rules (owner, origin, ref);
+    CREATE TABLE ignored_imports (owner, external_id);
+    CREATE TABLE transactions (id PRIMARY KEY, owner, external_id, source, date, type, amount, account, to_account, category, description, notes, created, recurring_key);
+    CREATE TABLE avisos (id PRIMARY KEY, owner, external_id, origin, [transaction], received_at, account, type, amount);
+  `);
+  for (const a of accounts) db.run("INSERT INTO accounts(id,owner,refs) VALUES (?, 'u', ?)", [a.id, JSON.stringify(a.refs)]);
+  const collection = {
+    removeIndex: () => db.run("DROP INDEX IF EXISTS idx_aviso_pair"),
+    addIndex: (name: string, unique: boolean, columns: string) =>
+      db.run(`CREATE ${unique ? "UNIQUE" : ""} INDEX ${name} ON avisos (${columns})`),
+  };
+  const migrationApp = {
+    findCollectionByNameOrId: () => collection,
+    save: () => {},
+    db: () => ({ newQuery: (sql: string) => ({ execute: () => db.run(sql) }) }),
+  };
+  type Migration = (app: typeof migrationApp) => void;
+  let rollback!: Migration;
+  const migration = require("node:fs").readFileSync(import.meta.dir + "/../pocketbase/pb_migrations/1793100000_aviso_pair.js", "utf8");
+  new Function("migrate", migration)((up: Migration, down: Migration) => {
+    up(migrationApp);
+    rollback = down;
+  });
+  let sequence = 0;
+  const app = {
+    runInTransaction(fn: (tx: unknown) => void) { db.transaction(() => fn(this))(); },
+    findCollectionByNameOrId: (table: string) => table,
+    findRecordsByFilter(table: string, filter: string, sort: string, limit: number, offset: number, params: Record<string, string | number>) {
+      const values: (string | number)[] = [];
+      const where = filter.replaceAll("&&", "AND").replace(/\btransaction\b/g, "[transaction]").replace(/\{:(\w+)\}/g, (_, k) => {
+        values.push(params[k]);
+        return "?";
+      });
+      const rows = db.query(`SELECT * FROM ${table} WHERE ${where}`).all(...values);
+      return rows.map(row => new NoticeRecord(table, row as NoticeRecord["fields"]));
+    },
+    save(r: NoticeRecord) {
+      if (r.id) {
+        db.run("DELETE FROM " + r.table + " WHERE id = ?", [r.id]);
+      } else r.set("id", String(++sequence));
+      const keys = Object.keys(r.fields);
+      db.run(`INSERT INTO ${r.table} ([${keys.join("],[")}]) VALUES (${keys.map(() => "?")})`, Object.values(r.fields));
+    },
+  };
+  function send(text: string, from = origin, delay = 0) {
+    const globals = globalThis as Record<string, unknown>;
+    const previous = globals.Record;
+    globals.Record = NoticeRecord;
+    try {
+      return register(app, { owner: "u", origin: from, received_at: received_at + delay, text, external_id: "e" + ++sequence });
+    } finally {
+      globals.Record = previous;
+    }
+  }
+  return { db, send, rollback: () => rollback(migrationApp) };
+}
+
+const transfer = "Transferiste $85.000 desde *1234 a *5678";
+const income = "Recibiste $85.000 en *5678";
+for (const from of [origin, "app:banco.demo"]) {
+  for (const first of [transfer, income]) {
+    test("un traslado con dos avisos, primero " + first + ", segundo por " + from, () => {
+      const { db, send, rollback } = bank();
+      const initial = send(first);
+      expect(initial.status).toBe("created");
+      if (first === income) db.run("UPDATE transactions SET category = 'c', description = 'Ana Perez'");
+      expect(send(first === transfer ? income : transfer, from, 1000)).toEqual({ status: "duplicate", transaction: initial.transaction });
+      expect(db.query("SELECT * FROM transactions").all()).toMatchObject([
+        { type: "transfer", account: "a", to_account: "b", amount: 85000, category: "", description: read(transfer, { sender: "" }, accounts).parsed.description },
+      ]);
+      expect(db.query("SELECT * FROM avisos").all()).toHaveLength(2);
+      // El mismo ingreso, avisado también por otra vía, no cuenta otra vez.
+      expect(send(income, "app:otro", 2000)).toEqual({ status: "duplicate", transaction: initial.transaction });
+      // Otro ingreso igual de una vía que ya avisó sí es distinto.
+      expect(send(income, "app:otro", 3000).status).toBe("created");
+      rollback();
+      expect(db.query("SELECT * FROM avisos").all()).toHaveLength(from === origin ? 3 : 4);
+      db.close();
+    });
+  }
+}
+test("se respetan los ingresos marcados, editados o fuera del intervalo y las compras repetidas", () => {
+  for (const change of ["recurring_key = 'rec:r'", "amount = 1", "account = 'a'", "type = 'expense'", ""]) {
+    const { db, send } = bank();
+    send(income);
+    if (change) db.run("UPDATE transactions SET " + change);
+    expect(send(transfer, origin, change ? 0 : 600001).status).toBe("created");
+    const buy = "Compraste $20.000 con tu tarjeta *1234";
+    expect(send(buy).status).toBe("created");
+    expect(send(buy).status).toBe("created");
+    db.close();
+  }
 });

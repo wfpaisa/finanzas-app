@@ -1,6 +1,6 @@
 <!--
   Las dos respuestas del mes, en grande. Sin `spent`, el plan: cuánto hay que
-  reservar para los pagos programados y los ahorros, y cuánto queda para
+  reservar para los pagos programados, los ahorros y las tarjetas, y cuánto queda para
   gastar (en Gastos e ingresos). Con `spent`, lo registrado: en qué se fue el
   dinero del mes y cuánto queda de lo disponible para gastar (en el Resumen).
 -->
@@ -12,15 +12,16 @@
 <script lang="ts">
   import Icon from "../Icon.svelte";
   import Money from "./Money.svelte";
+  import { planAmounts } from "../../lib/cards";
   import { monthLabel } from "../../lib/format";
   import { store } from "../../lib/store.svelte";
 
-  let { ym, spent }: { ym: string; spent?: Spent } = $props();
+  let { ym, spent, cards = 0 }: { ym: string; spent?: Spent; cards?: number } = $props();
 
   const plan = $derived(store.planFor(ym));
   const month = $derived(monthLabel(ym, true).split(" ")[0]);
-  const reserve = $derived(plan.fixed + plan.savings);
-  const free = $derived(plan.free);
+  const { reserve, free } = $derived(planAmounts(plan, spent ? 0 : cards));
+  const purposes = $derived(cards > 0 ? "pagos programados, ahorros y tarjetas de crédito" : "pagos programados y ahorros");
   const remaining = $derived(Math.max(0, free));
   const short = $derived(free < 0);
   const hasSavings = $derived(plan.savings > 0);
@@ -126,27 +127,28 @@
     </dl>
   </section>
 {:else}
-  <section class="card pc-card pc-reserve" class:split={hasSavings}>
+  <section class="card pc-card pc-reserve" class:split={hasSavings || cards > 0}>
     <div class="pc-top">
       <span class="pc-ico"><Icon name="coins-01" size={20} /></span>
       <span class="pc-label">Dinero por reservar en {month}</span>
     </div>
     <Money value={reserve} />
-    <p class="pc-text">Reserva este monto de tus ingresos para pagos programados y ahorros.</p>
+    <p class="pc-text">Reserva este monto de tus ingresos para {purposes}.</p>
     <div class="pc-split">
       <div
         class="pc-meter pc-meter-split"
         role="img"
         aria-label={plan.income > 0
-          ? `De tus ingresos, ${pct(plan.fixed)}% es para pagos programados, ${pct(plan.savings)}% para ahorros y ${pct(remaining)}% queda disponible.`
+          ? `De tus ingresos, ${pct(plan.fixed)}% es para pagos programados, ${pct(plan.savings)}% para ahorros${cards > 0 ? `, ${pct(cards)}% para tarjetas de crédito` : ""} y ${pct(remaining)}% queda disponible.`
           : "Aún no hay ingresos programados este mes."}
       >
         <span class="is-fixed" style:width="{width(plan.fixed)}%"></span>
         {#if hasSavings}<span class="is-saving" style:width="{width(plan.savings)}%"></span>{/if}
+        {#if cards > 0}<span class="is-card" style:width="{width(cards)}%"></span>{/if}
         <span class="is-free" style:width="{width(remaining)}%"></span>
       </div>
     </div>
-    <dl class="pc-parts pc-reserve-parts">
+    <dl class="pc-parts pc-reserve-parts" class:pc-four={cards > 0}>
       <div class="part-fixed">
         <dt>Pagos programados</dt>
         <dd><Money value={plan.fixed} /><span class="pc-pct">{share(pct(plan.fixed))}</span></dd>
@@ -155,6 +157,12 @@
         <dt>Ahorros</dt>
         <dd><Money value={plan.savings} /><span class="pc-pct">{share(pct(plan.savings))}</span></dd>
       </div>
+      {#if cards > 0}
+        <div class="part-card">
+          <dt>Tarjetas de crédito</dt>
+          <dd><Money value={cards} /><span class="pc-pct">{share(pct(cards))}</span></dd>
+        </div>
+      {/if}
       <div class="part-total">
         <dt>Total</dt>
         <dd><Money value={reserve} /><span class="pc-pct">{share(pct(reserve))}</span></dd>
@@ -172,14 +180,15 @@
       {#if plan.income <= 0}
         Aún no hay ingresos programados en {month}. Programa un ingreso para saber cuánto te queda.
       {:else if short}
-        Tus pagos y ahorros superan tus ingresos del mes. Reduce un gasto o un ahorro para cubrir la diferencia.
+        El dinero que necesitas para {purposes} supera tus ingresos del mes. Reduce un gasto o un ahorro para cubrir la diferencia.
       {:else}
-        Tus ingresos después de reservar pagos programados y ahorros.
+        Tus ingresos después de reservar dinero para {purposes}.
       {/if}
     </p>
     <div class="pc-meter pc-meter-split pc-available-meter" aria-hidden="true">
       <span class="is-fixed" style:width="{width(plan.fixed)}%"></span>
       <span class="is-saving" style:width="{width(plan.savings)}%"></span>
+      {#if cards > 0}<span class="is-card" style:width="{width(cards)}%"></span>{/if}
       <span class="is-free" style:width="{width(remaining)}%"></span>
     </div>
     <dl class="pc-parts pc-free-parts">
@@ -325,7 +334,7 @@
     opacity: 0.2;
   }
 
-  .pc-available-meter :is(.is-fixed, .is-saving) {
+  .pc-available-meter :is(.is-fixed, .is-saving, .is-card) {
     opacity: 0.2;
   }
 

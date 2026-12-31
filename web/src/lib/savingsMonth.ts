@@ -5,7 +5,6 @@
  * los cambios del store.
  */
 import { savingMonthly } from "./finance";
-import { session } from "./pb.svelte";
 import { store } from "./store.svelte";
 import type { Saving } from "./types";
 
@@ -21,7 +20,7 @@ export function monthContributions(ym: string): Map<string, MonthContribution> {
   for (const m of store.movements) {
     if (!m.date.startsWith(ym) || m.amount <= 0) continue;
     // En cuentas propias, o sin cuenta y anotado por mí.
-    if (m.account ? !store.account(m.account) : m.created_by !== session.id) continue;
+    if (!store.isOwnMovement(m)) continue;
     given.set(m.saving, (given.get(m.saving) ?? 0) + m.amount);
   }
   const out = new Map<string, MonthContribution>();

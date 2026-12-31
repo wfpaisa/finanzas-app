@@ -175,6 +175,7 @@ export function planFromCsv(text: string): CsvPlan {
     return c.name;
   };
 
+  const counts = new Map<string, number>();
   for (const r of rows.slice(1)) {
     const date = toDate(r[I.date]);
     const acc = clean(r[I.account]);
@@ -188,7 +189,10 @@ export function planFromCsv(text: string): CsvPlan {
     const sub = clean(r[I.sub]);
     const note = clean(r[I.note]);
     const desc = clean(r[I.desc]);
-    const key = `csv:${hash(r.slice(0, 8).join("|"))}`;
+    const base = `csv:${hash(r.slice(0, 8).join("|"))}`;
+    const count = (counts.get(base) ?? 0) + 1;
+    counts.set(base, count);
+    const key = count === 1 ? base : `${base}:${count}`;
 
     if (norm(cat) === "modificar saldo") {
       const a = account(acc);

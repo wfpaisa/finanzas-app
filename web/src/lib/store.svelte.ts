@@ -7,7 +7,7 @@
  * Una copia queda en el teléfono: al entrar sin internet la app abre con
  * ella, y los saldos suman lo que falta por enviar (ver offline.svelte.ts).
  */
-import { planSummary } from "./finance";
+import { ownsMovement, planSummary } from "./finance";
 import { readSnap, writeSnap } from "./local";
 import { notify } from "./notify.svelte";
 import { isNetworkError, offline, seen, startOffline, stopOffline } from "./offline.svelte";
@@ -40,6 +40,7 @@ const goals = $derived(savings.filter((s) => s.kind !== "provision"));
 const provisions = $derived(savings.filter((s) => s.kind === "provision"));
 const activeSavings = $derived(goals.filter((s) => !s.archived));
 const accountIds = $derived(new Set(accounts.map((a) => a.id)));
+const isOwnMovement = (m: SavingMovement) => ownsMovement(m, accountIds, session.id);
 const total = $derived(
   accounts
     .filter((a) => !a.archived && !a.exclude_from_total)
@@ -68,7 +69,7 @@ const saved = $derived.by(() => {
     if (!per) split.set(m.account, (per = new Map()));
     add(per, m.saving, m.amount);
     // Sin cuenta, es de quien lo anotó.
-    const own = m.account ? accountIds.has(m.account) : m.created_by === session.id;
+    const own = isOwnMovement(m);
     if (own) add(mine, m.saving, m.amount);
     let h = holders.get(m.saving);
     if (!h) holders.set(m.saving, (h = { accounts: new Map(), people: new Map() }));
@@ -262,6 +263,7 @@ export function touchTransactions() {
 }
 
 export const store = {
+  isOwnMovement,
   get loaded() {
     return loaded;
   },

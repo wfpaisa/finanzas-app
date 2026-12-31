@@ -23,7 +23,7 @@
   import { money, monthName } from "../../lib/format";
   import { notify } from "../../lib/notify.svelte";
   import { cachedList, offline } from "../../lib/offline.svelte";
-  import { overlay, type Pending } from "../../lib/outbox";
+  import { overlay, type OutboxItem, type Pending } from "../../lib/outbox";
   import { pb } from "../../lib/pb.svelte";
   import { goBack, route } from "../../lib/router.svelte";
   import { store } from "../../lib/store.svelte";
@@ -88,14 +88,15 @@
     return () => (alive = false);
   });
 
-  const all = $derived.by(() => {
+  function transactions(items: OutboxItem[]) {
     const [from, to] = range;
-    return overlay("transactions", serverTxs, offline.items, (t) => {
+    return overlay("transactions", serverTxs, items, (t) => {
       const d = t.date.slice(0, 10);
       return d >= from && d < to;
     }).filter((t) => t.type !== "transfer");
-  });
+  }
 
+  const all = $derived(transactions(offline.forTotals));
   const inPeriod = (t: Tx) => (yearly ? t.date.slice(0, 4) === String(year) : t.date.slice(0, 7) === ym);
   const period = $derived(all.filter(inPeriod));
 
@@ -112,6 +113,7 @@
     (path.category === undefined || (t.category || "") === path.category);
 
   const filtered = $derived(period.filter(onPath));
+  const visible = $derived(offline.failed.length ? transactions(offline.items).filter(inPeriod).filter(onPath) : filtered);
   const filteredTotal = $derived(filtered.reduce((s, t) => s + t.amount, 0));
 
   const top = $derived(path.tag === undefined && path.category === undefined);
@@ -384,7 +386,7 @@
       {/key}
     </div>
 
-    <DayList txs={filtered} {onOpen} empty="No hay movimientos en este periodo." />
+    <DayList txs={visible} totals={filtered} {onOpen} empty="No hay movimientos en este periodo." />
   </MonthSwipe>
 {/if}
 

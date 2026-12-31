@@ -21,6 +21,11 @@ import {
   recurringKey,
   reserveMonths,
   reserveQuota,
+  ownsMovement,
+  paymentIn,
+  reserveBehind,
+  reserveStart,
+  savingMonthly,
   simulate,
   splitByPercent,
   weekStart,
@@ -375,4 +380,42 @@ describe("estados", () => {
       { key: "2026-10", income: 0, expense: 5, net: -5 },
     ]);
   });
+});
+
+test("sin cuenta el aporte pertenece a quien lo anotó, con cuenta depende de la cuenta", () => {
+  const accounts = new Set(["*1234"]);
+  const own = (account: string, created_by: string) => ownsMovement({ account, created_by }, accounts, "ana");
+  expect(own("", "ana")).toBe(true);
+  expect(own("", "otra")).toBe(false);
+  expect(own("*1234", "otra")).toBe(true);
+  expect(own("*5678", "ana")).toBe(false);
+});
+
+test("un pago único se reserva desde la creación del ahorro y el anual desde su inicio", () => {
+  const r = { kind: "expense", amount: 100000, frequency: "once", start_date: "2026-03-15" } as const;
+  const created = "2026-01-02";
+  expect(reserveMonths(r, "2026-01", reserveStart(r, created))?.months).toEqual(["2026-01", "2026-02", "2026-03"]);
+  expect(reserveStart({ ...r, frequency: "yearly" }, created)).toBe("2026-03");
+});
+
+test("el atraso deja espacio para la cuota redondeada del último mes", () => {
+  const quota = Math.ceil(100000 / 3);
+  expect(reserveBehind(100000, 0, quota, quota * 2)).toBe(66666);
+  expect(reserveBehind(100000, 50000, quota, quota * 2)).toBe(16666);
+});
+
+test("la proyección solo suma transferencias destinadas a pagos", () => {
+  const r = { kind: "transfer", amount: 7000, frequency: "monthly", day_of_month: 1 } as const;
+  expect(paymentIn(r, "2026-03")).toBe(0);
+  expect(paymentIn({ ...r, for_payment: true }, "2026-03")).toBe(7000);
+});
+
+const shared = { id: "a", name: "Meta", monthly_amount: 100000, annual_rate: 0 };
+
+test("el aporte completo no deja una fracción de peso pendiente", () => {
+  expect(savingMonthly({ ...shared, share: 7000 / 100000 })).toBe(7000);
+});
+
+test("la cuota sugerida es cero para quien no aporta", () => {
+  expect(savingMonthly({ ...shared, share: 0 })).toBe(0);
 });

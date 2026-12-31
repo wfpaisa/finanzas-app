@@ -140,7 +140,12 @@ function summary(recurring, savings, ym) {
     else fixed += monthlyEquivalent(recurring[i], ym);
   }
   var sav = 0;
-  for (var j = 0; j < savings.length; j++) if (!savings[j].archived) sav += (savings[j].monthly_amount || 0) * (savings[j].share === undefined ? 1 : savings[j].share);
+  for (var j = 0; j < savings.length; j++) {
+    var saving = savings[j];
+    if (!saving.archived && saving.kind !== "provision") {
+      sav += Math.round((saving.monthly_amount || 0) * (saving.share === undefined ? 1 : saving.share));
+    }
+  }
   return { income: income, fixed: fixed, savings: sav, free: income - fixed - sav };
 }
 
@@ -377,7 +382,8 @@ function monthPlan(app, userId, ym, opts) {
     var saving = null;
     for (var s = 0; s < savingRecs.length; s++) if (savingRecs[s].id === rp.saving && savingRecs[s].getString("kind") === "provision") saving = savingRecs[s];
     if (!saving) continue;
-    var plan = reserveMonths(rp, ym, (rp.start_date || dayOf(saving.getString("created"))).slice(0, 7));
+    var created = dayOf(saving.getString("created"));
+    var plan = reserveMonths(rp, ym, (rp.frequency === "once" ? created : rp.start_date || created).slice(0, 7));
     if (!plan) continue;
     var prefix = "prov:" + rp.id + ":";
     var marks = {};
@@ -398,7 +404,7 @@ function monthPlan(app, userId, ym, opts) {
       var missed = plan.months.filter(function (m) {
         return m < ym && !marks[m];
       }).length;
-      behind = missed ? Math.max(0, Math.min(rp.amount, share * idx) - saved) : 0;
+      behind = missed ? Math.max(0, Math.min(rp.amount - quota, share * idx) - saved) : 0;
     }
     reserves.push({
       recurring: { id: rp.id, name: rp.name, amount: rp.amount },
@@ -422,7 +428,7 @@ function monthPlan(app, userId, ym, opts) {
     for (var q = 0; q < recurring.length; q++) {
       var v = occursIn(recurring[q], mm);
       if (recurring[q].kind === "income") inc += v;
-      else if (recurring[q].kind === "expense") exp += v;
+      else if (recurring[q].kind === "expense" || (recurring[q].kind === "transfer" && recurring[q].for_payment)) exp += v;
     }
     next.push({ ym: mm, income: inc, expense: exp, savings: monthlySavings, free: inc - exp - monthlySavings });
   }

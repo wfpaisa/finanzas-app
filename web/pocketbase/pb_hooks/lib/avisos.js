@@ -12,7 +12,7 @@ function money(s) {
   var m;
   while ((m = re.exec(s))) {
     if (
-      /\b(saldo|cupo|disponible|comision)(?:\s+(?:actual|restante|total|de|es|por|disponible|cuenta|tu))*[\s:=]*$/.test(
+      /\b(saldo|cupo|disponible|comision)(?:\s+(?:actual|restante|total|de|es|por|disponible|cuenta|tu|a|la|fecha|hoy|al|corte|nuevo|final|en|su|del|dia))*[\s:=]*$/.test(
         s.slice(0, m.index)
       )
     )
@@ -135,9 +135,11 @@ function parse(b, accounts, rules) {
     return { status: "ignored", reason: "declined" };
   if (
     automatic &&
-    /\b(gastaste .* en \d{4}|fue tu gasto en|tu informe|te pedimos disculpas|tienes .* disponibles?|cupo aprobado|tu factura vence|recuerda pagar)\b/.test(
+    (/\b(gastaste .* en \d{4}|fue tu gasto en|tu informe|te pedimos disculpas|cupo aprobado|tu factura vence|recuerda pagar)\b/.test(
       s
-    )
+    ) ||
+      (/\btienes .* disponibles?\b/.test(s) &&
+        !/\b(?:compraste|pagaste|transferiste|enviaste|retiraste) (?:por )?(?:cop *\$?|\$) *\d/.test(s)))
   )
     return { status: "ignored", reason: "informative" };
   var time = movementTime(s, b.received_at);
@@ -152,22 +154,32 @@ function parse(b, accounts, rules) {
   var ref = "",
     dest = "",
     match;
+  var source = "", sourceRef = "", ambiguous = false;
   var refs = /\*+\s*(\d{3,})|@[\w.-]+|(?:terminad[ao] en|terminacion|cuenta|tarjeta)\s*[:#-]?\s*(\d{4,})\b/g;
   while ((match = refs.exec(s))) {
     var token = match[1] || match[2] ? "*" + (match[1] || match[2]) : match[0].replace(/\.$/, "");
+    if (send && !dest) {
+      var own = resolve(b.origin, token, accounts, rules, true);
+      if (own && source && own !== source) ambiguous = true;
+      if (own && !source) {
+        source = own;
+        sourceRef = token;
+      }
+    }
     var before = s.slice(0, match.index);
     if (
       (send || card) &&
-      (/\b(?:a|hacia|para)\s+(?:(?:tu|la|mi|otra|cuenta|tarjeta|de|credito|ahorros|terminada|en)\s*)*$/.test(before) ||
+      (/\b(?:a|hacia|para)\s+(?:(?:tu|la|mi|otra|cuenta|tarjeta|de|credito|ahorros|terminada|en|numero|nro|no|num|producto|bolsillo|llave|corriente)\.?\s*)*$/.test(before) ||
         (card && /tarjeta de credito\s*$/.test(before)))
     )
       dest = token;
     else ref = token;
   }
+  if (ambiguous && !dest) ref = sourceRef;
   var to = dest && resolve(b.origin, dest, accounts, rules, true);
   var type = c.type;
   if (type === undefined) {
-    if (card || (send && (to || c.to_account))) type = "transfer";
+    if (card || (send && (to || c.to_account || (ambiguous && !dest)))) type = "transfer";
     else if (income) type = "income";
     else type = expense ? "expense" : "";
   }
@@ -244,6 +256,41 @@ function register(app, b) {
   return result;
 }
 
+// Un traslado propio puede generar un aviso de salida y otro de ingreso en la cuenta destino.
+function pairTransfer(app, b, p) {
+  var incoming = p.type === "income";
+  var type = incoming ? "transfer" : "income";
+  var account = incoming ? p.account : p.to_account;
+  var logs = app.findRecordsByFilter(
+    "avisos",
+    "owner = {:u} && type = {:t} && amount = {:m} && received_at > {:lo} && received_at < {:hi}" +
+      (incoming ? "" : " && account = {:a}"),
+    "received_at",
+    0,
+    0,
+    { u: b.owner, t: type, m: p.amount, lo: p.timestamp - 600000, hi: p.timestamp + 600000, a: account }
+  );
+  for (var i = 0; i < logs.length; i++) {
+    var id = logs[i].getString("transaction");
+    var tx = first(app, "transactions", "id = {:id} && owner = {:u}", { id: id, u: b.owner });
+    if (!tx || tx.getString("type") !== type || tx.getFloat("amount") !== p.amount) continue;
+    if (tx.getString(incoming ? "to_account" : "account") !== account) continue;
+    if (incoming) {
+      if (first(app, "avisos", "transaction = {:id} && type = {:t}", { id: id, t: "income" })) continue;
+    } else {
+      if (tx.getString("recurring_key")) continue;
+      tx.set("type", "transfer");
+      tx.set("account", p.account);
+      tx.set("to_account", account);
+      tx.set("description", p.description);
+      tx.set("category", "");
+      app.save(tx);
+    }
+    return id;
+  }
+  return "";
+}
+
 function store(app, b) {
   var u = b.owner,
     c = b.choice || {};
@@ -296,10 +343,14 @@ function store(app, b) {
   var id = "";
   for (var i = 0; i < matches.length; i++) {
     var candidate = matches[i].getString("transaction");
-    if (!first(app, "avisos", "transaction = {:id} && origin = {:o}", { id: candidate, o: b.origin })) {
+    // Por tipo: un traslado puede tener del mismo origen el aviso de salida y el de ingreso.
+    if (!first(app, "avisos", "transaction = {:id} && origin = {:o} && type = {:t}", { id: candidate, o: b.origin, t: p.type })) {
       id = candidate;
       break;
     }
+  }
+  if (!id && (p.type === "income" || p.type === "transfer")) {
+    id = pairTransfer(app, b, p);
   }
   var status = id ? "duplicate" : "created";
   if (!id) {

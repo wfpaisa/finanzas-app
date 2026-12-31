@@ -19,27 +19,32 @@
 
   let {
     txs,
+    totals,
     onOpen,
     empty = "Sin movimientos.",
     flat = false,
   }: {
     txs: Tx[];
+    totals?: Tx[];
     onOpen: (t: Tx) => void;
     empty?: string;
     /** Sin tarjetas ni cabecera del día: para la hoja de un día, que ya lo dice. */
     flat?: boolean;
   } = $props();
 
-  const days = $derived.by(() => {
+  function byDay(rows: Tx[]) {
     const map = new Map<string, Tx[]>();
-    for (const t of txs) {
+    for (const t of rows) {
       const d = t.date.slice(0, 10);
       const day = map.get(d);
       if (day) day.push(t);
       else map.set(d, [t]);
     }
-    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-  });
+    return map;
+  }
+
+  const days = $derived([...byDay(txs).entries()].sort((a, b) => b[0].localeCompare(a[0])));
+  const sums = $derived(totals && totals !== txs ? byDay(totals) : null);
 
   // Lo mismo que la lista de escritorio (ver app/TransactionList.svelte).
   function iconOf(t: Tx) {
@@ -61,14 +66,15 @@
 
 {#each days as [day, list] (day)}
   {@const dow = weekday(day)}
+  {@const counted = sums ? sums.get(day) ?? [] : list}
   <section class="d-day" class:card={!flat} class:flat>
     {#if !flat}
       <header class="d-head">
         <strong class="d-num">{Number(day.slice(8, 10))}</strong>
         <span class="d-dow" class:sun={dow === 0} class:sat={dow === 6}>{WEEKDAYS_SHORT[dow]}</span>
         <span class="d-month">{monthDot(day)}</span>
-        <Money class="d-in" value={sumOf(list, "income")} tone="income" />
-        <Money class="d-out" value={sumOf(list, "expense")} tone="expense" />
+        <Money class="d-in" value={sumOf(counted, "income")} tone="income" />
+        <Money class="d-out" value={sumOf(counted, "expense")} tone="expense" />
       </header>
     {/if}
     <ul>

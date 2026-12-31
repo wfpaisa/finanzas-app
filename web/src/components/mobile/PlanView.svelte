@@ -16,6 +16,7 @@
   import TopBar from "./TopBar.svelte";
   import { activeIn, monthlyEquivalent, today, type Kind, type TxType } from "../../lib/finance";
   import { monthLabel, monthName } from "../../lib/format";
+  import { useCardPlan } from "../../lib/cardPlan.svelte";
   import { nextMonthsChart } from "../../lib/planCharts";
   import { closeOnBack } from "../../lib/router.svelte";
   import { store } from "../../lib/store.svelte";
@@ -27,6 +28,7 @@
   const thisYm = today().slice(0, 7);
   // El plan sigue al mes que se ve en la lista del mes.
   let ym = $state(thisYm);
+  const cards = useCardPlan(() => ym);
   const KINDS = [
     { id: "income", label: "Ingresos" },
     { id: "expense", label: "Gastos" },
@@ -94,7 +96,7 @@
   </div>
 </header>
 
-<div class="pl-cards"><PlanCards {ym} /></div>
+<div class="pl-cards"><PlanCards {ym} cards={cards.current.total} /></div>
 
 <section class="card pl-block">
   <Segmented bind:value={kind} options={KINDS} tabs full label="Movimientos programados" />

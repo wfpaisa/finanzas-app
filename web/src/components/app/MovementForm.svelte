@@ -9,7 +9,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
 
-  import { today } from "../../lib/finance";
+  import { savingMonthly, today } from "../../lib/finance";
   import { notify } from "../../lib/notify.svelte";
   import { pb, session } from "../../lib/pb.svelte";
   import { reload, store } from "../../lib/store.svelte";
@@ -72,7 +72,7 @@
       }
       // En un ahorro compartido, de partida lo que me toca a mí del aporte.
       const share = store.savingShare(saving);
-      amount = Math.round((saving.monthly_amount || 0) * (share || 1));
+      amount = savingMonthly({ ...saving, share });
       // La del último aporte a este ahorro; si no hay, la primera cuenta.
       account = store.lastSavingAccount(saving.id) || store.activeAccounts[0]?.id || "";
       date = today();

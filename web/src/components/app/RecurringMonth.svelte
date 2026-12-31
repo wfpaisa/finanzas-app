@@ -23,7 +23,7 @@
   de atrás del teléfono cierra lo que esté abierto.
 -->
 <script lang="ts">
-  import { dueDate, lastDayOf, monthRange, nextDueMonth, recurringKey, reserveMonths, today } from "../../lib/finance";
+  import { dueDate, lastDayOf, monthRange, nextDueMonth, recurringKey, reserveBehind, reserveMonths, reserveStart, today } from "../../lib/finance";
   import { dateShort, monthLabel } from "../../lib/format";
   import { notify } from "../../lib/notify.svelte";
   import { cachedList, offline } from "../../lib/offline.svelte";
@@ -171,8 +171,7 @@
       .flatMap((r): Reserve[] => {
         const saving = provisionOf(r);
         if (!saving) return [];
-        // Se aparta desde el "Desde" del fijo; sin él, desde que se creó la provisión.
-        const plan = reserveMonths(r, ym, (r.start_date || saving.created).slice(0, 7));
+        const plan = reserveMonths(r, ym, reserveStart(r, saving.created));
         if (!plan) return [];
         const prefix = `prov:${r.id}:`;
         const marks = new Map(
@@ -200,7 +199,7 @@
         let behind = 0;
         if (!mv && live && ym === thisMonth) {
           missed = plan.months.filter((m) => m < ym && !marks.has(m)).length;
-          behind = missed ? Math.max(0, Math.min(r.amount, share * idx) - saved) : 0;
+          behind = missed ? reserveBehind(r.amount, saved, quota, share * idx) : 0;
           if (!behind) missed = 0;
         }
         return [{ r, saving, key, mv, quota, due: plan.due, missed, behind }];

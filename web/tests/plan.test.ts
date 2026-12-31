@@ -68,3 +68,32 @@ describe("estado y candidatos", () => {
     expect(plan.candidatesFor(r, "2026-09-05", pool).map((t: { id: string }) => t.id)).toEqual(["igual", "lejos"]);
   });
 });
+
+test("el aporte propio se redondea a pesos", () => {
+  expect(plan.summary([], [{ monthly_amount: 100000, share: 7000 / 100000 }], "2027-01").savings).toBe(7000);
+});
+
+test("la provisión de una vez empieza al crearla y el atraso respeta el saldo pendiente", () => {
+  const ym = plan.today().slice(0, 7);
+  function record(id: string, fields: Record<string, unknown>) {
+    return {
+      id,
+      getString: (k: string) => String(fields[k] ?? ""),
+      getFloat: (k: string) => Number(fields[k]) || 0,
+      getInt: (k: string) => Number(fields[k]) || 0,
+      getBool: (k: string) => !!fields[k],
+    };
+  }
+  const data = {
+    savings: [record("s", { owner: "u", kind: "provision", monthly_amount: 500, created: plan.addMonths(ym, -2) + "-01" })],
+    recurring: [
+      record("r", { kind: "expense", frequency: "once", saving: "s", amount: 100000, start_date: ym + "-20" }),
+      record("t", { kind: "transfer", amount: 300 }),
+      record("p", { kind: "transfer", amount: 200, for_payment: true }),
+    ],
+  };
+  const result = plan.monthPlan({ findRecordsByFilter: (k: keyof typeof data) => data[k] || [] }, "u", ym);
+  expect(result.reserves).toMatchObject([{ quota: 33334, behind: 66666 }]);
+  expect(result.summary.savings).toBe(0);
+  expect(result.next[0]).toMatchObject({ expense: 200, savings: 0 });
+});

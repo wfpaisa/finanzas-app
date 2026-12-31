@@ -11,6 +11,8 @@
  */
 import { ClientResponseError } from "pocketbase";
 
+export const forTotals = (items: OutboxItem[]) => items.filter((i) => !i.error);
+
 export type Op = "create" | "update" | "delete";
 type Data = Record<string, unknown>;
 
@@ -105,7 +107,7 @@ export function overlay<T extends { id: string }>(
   const out = new Map<string, Pending<T>>(list.map((r) => [r.id, r]));
   for (const [id, chain] of byKey(items, collection)) {
     const start = (out.get(id) as Data | undefined) ?? chain[0].base ?? null;
-    const end = fold(start, chain);
+    const end = fold(start, chain.filter((i) => !(i.error && i.op === "delete")));
     out.delete(id);
     if (!end) continue;
     const error = chain.find((i) => i.error)?.error;

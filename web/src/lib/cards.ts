@@ -10,7 +10,19 @@
  * Lo que se pagó a las tarjetas en el mes sigue contando: pagar la tarjeta no
  * devuelve lo gastado con ella a lo disponible para gastar.
  */
-import type { Account } from "./types";
+import type { PlanSummary } from "./finance";
+import type { Account, Transaction } from "./types";
+
+export function cardMovement(t: Pick<Transaction, "date" | "type" | "account" | "to_account">, ym: string, cards: Set<string>) {
+  return t.date.startsWith(ym) && (
+    (t.type === "expense" && cards.has(t.account)) ||
+    (t.type === "transfer" && cards.has(t.to_account))
+  );
+}
+
+export function planAmounts(plan: PlanSummary, cards: number) {
+  return { reserve: plan.fixed + plan.savings + cards, free: plan.free - cards };
+}
 
 export const isCard = (a: Pick<Account, "type">) => a.type === "tarjeta";
 

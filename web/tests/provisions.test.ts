@@ -34,10 +34,11 @@ function rec(collection: string, id: string, fields: Fields) {
 function fakeApp(recurring: FakeRecord[], movements: FakeRecord[]) {
   const has = (r: FakeRecord, params: Record<string, string>) =>
     (!params.s || r.fields.saving === params.s) &&
-    (!params.k || r.fields.external_id === params.k) &&
+    (!params.k || r.fields.external_id === params.k || (!!params.prefix && r.getString("external_id").startsWith(params.prefix.slice(0, -1)))) &&
     (!params.u || r.fields.created_by === params.u);
   return {
     movements,
+    runInTransaction(fn: (db: unknown) => void) { fn(this); },
     findRecordById: (_c: string, id: string) => {
       const r = recurring.find((x) => x.id === id);
       if (!r) throw new Error("no está");
@@ -62,8 +63,8 @@ const pago = rec("transactions", "t", { owner: "u", external_id: "rec:r:2027", a
 describe("provisiones", () => {
   test("al pagar se libera todo lo apartado, una sola vez", () => {
     const app = fakeApp([predial], [
-      rec("saving_movements", "m1", { saving: "s", amount: 600000, created_by: "u" }),
-      rec("saving_movements", "m2", { saving: "s", amount: 500000, created_by: "u" }),
+      rec("saving_movements", "m1", { saving: "s", account: "a", amount: 600000, created_by: "u" }),
+      rec("saving_movements", "m2", { saving: "s", account: "a", amount: 500000, created_by: "u" }),
     ]);
     p.onPaid(app, pago);
     p.onPaid(app, pago);
@@ -88,4 +89,22 @@ describe("provisiones", () => {
     p.onUnpaid(app, pago);
     expect(app.movements.map((m) => m.fields.amount)).toEqual([1200000]);
   });
+});
+
+test("cada cuenta recupera su reserva al borrar solo su pago", () => {
+  const app = fakeApp([predial], [
+    rec("saving_movements", "1", { saving: "s", account: "c", amount: 600 }),
+    rec("saving_movements", "2", { saving: "s", account: "d", amount: 500 }),
+    rec("saving_movements", "3", { saving: "s", amount: -100 }),
+  ]);
+  p.onPaid(app, pago);
+  p.onPaid(app, pago);
+  p.onUnpaid(app, pago, "rec:r");
+  expect(app.movements.slice(3).map(m => [m.getString("account"), m.fields.amount, m.fields.external_id])).toEqual([
+    ["c", -600, "pay:rec:r:2027"],
+    ["d", -500, "pay:rec:r:2027@2"],
+    ["", 100, "pay:rec:r:2027@3"],
+  ]);
+  p.onUnpaid(app, pago);
+  expect(app.movements.map(m => m.fields.amount)).toEqual([600, 500, -100]);
 });

@@ -64,3 +64,14 @@ describe("filas raras", () => {
     expect(p.accounts.map((a) => a.name)).toEqual([]);
   });
 });
+
+test("las claves distinguen repeticiones e importes con COP vacío y se conservan al reimportar", () => {
+  const head = "Fecha,Cuenta,Categoría,Subcategorías,Nota,COP,Ingreso/Gasto,Descripción,Importe";
+  const row = "01/03/2026,Banco Demo,Compras,,,,Gasto,,7000";
+  const first = planFromCsv([head, row].join("\n")).transactions[0].key;
+  const file = [head, row, row, row.replace("7000", "9000")].join("\n");
+  const txs = planFromCsv(file).transactions;
+  expect(txs.map((t) => t.amount)).toEqual([7000, 7000, 9000]);
+  expect(txs.map((t) => t.key)).toEqual([first, `${first}:2`, `${first}:3`]);
+  expect(planFromCsv(file).transactions).toEqual(txs);
+});
