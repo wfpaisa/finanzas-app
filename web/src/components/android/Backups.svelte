@@ -18,6 +18,8 @@
   let protect = $state(false);
   let drive = $state<Estado["respaldo"]>();
   let copies = $state<Copy[]>([]);
+  let all = $state(false);
+  const RECENT = 5;
   let target = $state<Copy | null>(null);
   let key = $state("");
   let password = $state("");
@@ -102,7 +104,10 @@
   <section class="card card-body">
     <h2 class="card-title">Copias en Google Drive</h2>
     {#if drive.conectado}
-      {#each copies as c}
+      {#if !first}
+        <p class="card-sub">Finanzas conserva una copia por día de los últimos 7 días, una por semana de las últimas 4 semanas y una por mes de los últimos 3 meses. Al guardar una copia nueva, borra las demás.</p>
+      {/if}
+      {#each all ? copies : copies.slice(0, RECENT) as c}
         <div class="line copy">
           <span>{copyDate(c)}{#if copySize(c)}<small>{copySize(c)}</small>{/if}</span>
           <Button disabled={busy} aria-label={"Restaurar respaldo del " + copyDate(c)} onclick={() => target=c}>Restaurar</Button>
@@ -112,6 +117,9 @@
           <p>Aún no hay respaldos en Google Drive. {first ? "Puedes restaurar un archivo de este celular." : "Guarda el primero con «Respaldar ahora»."}</p>
         {/if}
       {/each}
+      {#if copies.length > RECENT}
+        <Button variant="ghost" aria-expanded={all} onclick={() => all = !all}>{all ? "Ver solo las más recientes" : `Ver las ${copies.length} copias`}</Button>
+      {/if}
     {:else}<p>Conecta Google Drive para ver tus respaldos.</p>{/if}
   </section>
 {/if}

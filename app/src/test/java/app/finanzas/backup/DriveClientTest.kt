@@ -40,16 +40,20 @@ class DriveClientTest {
         assertEquals("bytes 3-5/6", last.getHeader("Content-Range"))
         assertEquals("def", last.body.readUtf8())
     }
-    @Test fun retainThirty() {
+    @Test fun deletesExpiredAfterUpload() {
         folder()
         session()
         enqueue("{}")
-        enqueue((1..31).joinToString(",", """{"files":[""", "]}") { """{"name":"finanzas-$it.zip","id":"$it"}""" })
+        val copies = (1..8).map { """{"name":"finanzas-$it.zip","id":"$it","createdTime":"2026-05-${20 - it}T15:00:00.000Z"}""" } +
+            """{"name":"finanzas-9.zip","id":"9"}"""
+        enqueue(copies.joinToString(",", """{"files":[""", "]}"))
         server.enqueue(MockResponse().setResponseCode(204))
         client.upload(tmp.newFile().apply { writeText("demo") }, "finanzas-2026.zip")
+        assertEquals(5, server.requestCount)
         repeat(4) { server.takeRequest() }
         val request = server.takeRequest()
         assertEquals("DELETE", request.method)
-        assertEquals("/drive/v3/files/31", request.path)
+        // Del 12 al 19 de mayo de 2026: el 12 no está entre los 7 días ni cierra semana o mes.
+        assertEquals("/drive/v3/files/8", request.path)
     }
 }

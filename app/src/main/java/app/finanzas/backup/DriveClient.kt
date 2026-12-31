@@ -7,6 +7,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.*
 import java.io.*
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 class DriveError(val code: Int) : UserMessage(when (code) {
@@ -112,7 +113,8 @@ class DriveClient(private val token: String, base: String = "https://www.googlea
                 }
             }
         }
-        list().drop(30).forEach { send(Request.Builder().url(file(it.getString("id")).build()).delete()).close() }
+        val expired = Retention.expired(list()) { runCatching { Instant.parse(it.getString("createdTime")) }.getOrNull() }
+        expired.forEach { send(Request.Builder().url(file(it.getString("id")).build()).delete()).close() }
     }
 }
 

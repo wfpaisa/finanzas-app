@@ -6,7 +6,7 @@ Finanzas personales en el celular, sin depender de un servidor. La aplicación i
 
 - **Todo en el celular.** Resumen, gastos, ahorros, movimientos, cuentas y ajustes funcionan sin conexión.
 - **Avisos del banco.** Cada notificación o SMS de un banco elegido crea un movimiento. Si falta un dato, el aviso queda en «Por revisar». Los códigos de verificación se descartan y su texto no se guarda.
-- **Respaldos.** En Google Drive, a mano o cada día, y en archivos del celular. Pueden protegerse con clave.
+- **Respaldos.** En Google Drive, a mano o cada día, y en archivos del celular. Pueden protegerse con clave. En Drive se conserva una copia por día de la última semana, una por semana de las últimas cuatro y una por mes de los últimos tres.
 - **Modo servidor.** Muestra una dirección para abrir la vista de escritorio desde otro equipo de la misma red.
 - **MCP.** Permite que un asistente consulte los datos y configure cuentas y avisos. Está apagado al instalar.
 - **Bloqueo.** Usa la huella o el bloqueo de pantalla del celular.
@@ -32,7 +32,7 @@ Vista de escritorio desde otro equipo, con el modo servidor activo:
 Requiere Android 10 o posterior y un procesador ARM de 64 bits. Descarga el APK desde [Releases](https://github.com/wfpaisa/finanzas-app/releases/latest) y ábrelo en el celular, o instálalo por USB:
 
 ```sh
-adb install -r Finanzas-1.1.1.apk
+adb install -r Finanzas-1.1.2.apk
 ```
 
 Android limita los permisos de notificaciones y SMS en las aplicaciones instaladas fuera de Play Store. Si aparece «Configuración restringida», abre la información de Finanzas en los ajustes de Android, toca el menú de tres puntos y elige **Permitir ajustes restringidos**.
